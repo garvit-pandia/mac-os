@@ -8,7 +8,12 @@ html,
 body,
 #root {
   height: 100%;
+  width: 100%;
   overflow: hidden;
+}
+
+html {
+  background: #000;
 }
 
 body {
@@ -20,14 +25,58 @@ body {
     sans-serif;
   font-size: var(--fs-ui);
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
   user-select: none;
   cursor: default;
+  color: var(--text-primary);
+  background: var(--bg-desktop);
 }
 
-.phase-placeholder {
-  height: 100%;
-  display: grid;
-  place-items: center;
-  background: #000;
-  color: #fff;
+button,
+input,
+textarea {
+  font: inherit;
+}
+
+img {
+  display: block;
+}
+
+/* Big Sur wallpaper layer */
+.desktop-wallpaper {
+  position: fixed;
+  inset: 0;
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
+/* Utility: glass panel */
+.glass {
+  background: var(--glass-light);
+  backdrop-filter: var(--blur-chrome);
+  -webkit-backdrop-filter: var(--blur-chrome);
+}
+
+/* Focus ring for keyboard nav */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
+}
+
+/* Scrollbar for app content */
+.thin-scroll::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+.thin-scroll::-webkit-scrollbar-thumb {
+  background: rgba(0, 0, 0, 0.18);
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+[data-theme='dark'] .thin-scroll::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.18);
+  border: 2px solid transparent;
+  background-clip: content-box;
 }

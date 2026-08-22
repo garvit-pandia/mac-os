@@ -1,0 +1,257 @@
+/* Apps shared — detailed per-app styles added by app components */
+.app-card {
+  background: var(--surface-card);
+  color: var(--text-primary);
+}
+
+/* Finder */
+.finder {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  font-size: 12px;
+}
+.finder-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  background: var(--surface-titlebar);
+  border-bottom: 0.5px solid var(--border-subtle);
+}
+.finder-body {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+}
+.finder-sidebar {
+  width: 160px;
+  background: var(--surface-sidebar);
+  border-right: 0.5px solid var(--border-subtle);
+  padding: 10px 8px;
+  overflow: auto;
+  flex-shrink: 0;
+}
+.finder-sidebar-section {
+  font-size: 10px;
+  font-weight: 700;
+  opacity: 0.5;
+  margin: 10px 6px 4px;
+  letter-spacing: 0.04em;
+}
+.finder-sidebar-item {
+  padding: 4px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+.finder-sidebar-item.active {
+  background: var(--accent);
+  color: #fff;
+}
+.finder-main {
+  flex: 1;
+  padding: 12px;
+  overflow: auto;
+  background: var(--surface-card);
+}
+.finder-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, 84px);
+  gap: 14px;
+  align-content: start;
+}
+.finder-grid-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 4px;
+  border-radius: 6px;
+  cursor: pointer;
+  text-align: center;
+}
+.finder-grid-item.selected {
+  background: rgba(0, 122, 255, 0.15);
+}
+.finder-grid-item img {
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+}
+.finder-breadcrumbs {
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+/* Terminal */
+.terminal {
+  height: 100%;
+  background: rgba(28, 28, 30, 0.98);
+  color: #d6d6d8;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  padding: 10px 12px;
+  overflow: auto;
+  line-height: 1.45;
+}
+
+/* Calculator */
+.calc {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  height: 100%;
+  background: #3a3a3c;
+}
+.calc-display {
+  padding: 14px 14px 6px;
+  text-align: right;
+  font-size: 44px;
+  font-weight: 200;
+  color: #fff;
+  letter-spacing: -0.02em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.calc-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1px;
+  background: #2c2c2e;
+  padding: 1px;
+}
+.calc-btn {
+  border: none;
+  padding: 14px 0;
+  font-size: 18px;
+  cursor: pointer;
+  color: #fff;
+}
+.calc-btn.op { background: #ff9f0a; }
+.calc-btn.op:active { background: #ff9500; }
+.calc-btn.num { background: #5a5a5e; }
+.calc-btn.num:active { background: #6a6a6e; }
+.calc-btn.fn { background: #4a4a4e; }
+.calc-btn.span2 { grid-column: span 2; text-align: left; padding-left: 22px; }
+
+/* Notes */
+.notes {
+  display: flex;
+  height: 100%;
+  min-height: 0;
+}
+.notes-sidebar {
+  width: 180px;
+  border-right: 0.5px solid var(--border-subtle);
+  background: var(--surface-sidebar);
+  overflow: auto;
+  flex-shrink: 0;
+}
+.notes-list {
+  flex: 1;
+  overflow: auto;
+  border-right: 0.5px solid var(--border-subtle);
+  background: var(--surface-card);
+  min-width: 180px;
+}
+.notes-editor {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.notes-editor textarea {
+  flex: 1;
+  border: none;
+  outline: none;
+  resize: none;
+  padding: 14px;
+  font-size: 13px;
+  line-height: 1.6;
+  background: var(--surface-card);
+  color: var(--text-primary);
+}
+
+/* Photos */
+.photos-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 8px;
+  padding: 12px;
+}
+.photos-grid img {
+  width: 100%;
+  aspect-ratio: 4/3;
+  object-fit: cover;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+/* Music */
+.music-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  border-bottom: 0.5px solid var(--border-subtle);
+  cursor: pointer;
+}
+.music-row.active { background: var(--accent-soft); }
+.music-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-top: 0.5px solid var(--border-subtle);
+  background: var(--surface-titlebar);
+}
+
+/* Calendar */
+.calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 1px;
+  background: var(--border-subtle);
+}
+.calendar-cell {
+  background: var(--surface-card);
+  min-height: 64px;
+  padding: 6px;
+  font-size: 12px;
+}
+.calendar-cell.today {
+  background: var(--accent-soft);
+}
+.calendar-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px;
+}
+
+/* Safari */
+.safari-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  background: var(--surface-titlebar);
+  border-bottom: 0.5px solid var(--border-subtle);
+}
+.safari-omnibox {
+  flex: 1;
+  height: 28px;
+  border-radius: 8px;
+  border: 0.5px solid var(--border-strong);
+  background: var(--surface-card);
+  padding: 0 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
