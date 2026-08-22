@@ -319,7 +319,7 @@
   width: 4px;
   height: 4px;
   border-radius: 50%;
-  background: rgba(0, 0, 0, 0.58);
+  background: rgba(0, 0, 0, 0.78);
 }
 .dock-item.is-active .dock-dot {
   opacity: 1;
@@ -450,7 +450,7 @@
 .desktop-icons {
   position: absolute;
   top: 12px;
-  right: 12px;
+  right: 20px;
   display: flex;
   flex-direction: column;
   gap: 18px;

@@ -40,10 +40,10 @@ function AboutThisMac() {
   )
 }
 
-function AppContent({ appId }: { appId: AppId }) {
+function AppContent({ appId, windowId }: { appId: AppId; windowId: string }) {
   switch (appId) {
     case 'finder':
-      return <Finder windowId="" />
+      return <Finder windowId={windowId} />
     case 'terminal':
       return <TerminalApp />
     case 'calculator':
@@ -53,11 +53,11 @@ function AppContent({ appId }: { appId: AppId }) {
     case 'textedit':
       return <TextEditApp />
     case 'photos':
-      return <PhotosApp windowId="" />
+      return <PhotosApp windowId={windowId} />
     case 'music':
-      return <MusicApp windowId="" />
+      return <MusicApp windowId={windowId} />
     case 'calendar':
-      return <CalendarApp windowId="" />
+      return <CalendarApp windowId={windowId} />
     case 'safari':
       return <SafariApp />
     case 'settings':
@@ -194,7 +194,7 @@ function DesktopShell({
           const zIndex = 10 + order.indexOf(win.id)
           return (
             <WindowFrame key={win.id} win={win} isFocused={isFocused} zIndex={zIndex}>
-              <AppContent appId={win.appId} />
+              <AppContent appId={win.appId} windowId={win.id} />
             </WindowFrame>
           )
         })}
