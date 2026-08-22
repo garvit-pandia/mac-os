@@ -1,0 +1,26 @@
+:root {
+  --menubar-h: 24px;
+  --dock-icon-size: 52px;
+  --dock-radius: 22px;
+  --win-radius: 10px;
+  --titlebar-h: 28px;
+  --accent: #007aff;
+
+  --traffic-close: #ff5f57;
+  --traffic-min: #febc2e;
+  --traffic-zoom: #28c840;
+  --traffic-idle: #dcdcdc;
+
+  --glass-light: rgba(255, 255, 255, 0.55);
+  --glass-dark: rgba(30, 30, 30, 0.55);
+  --blur-chrome: blur(24px) saturate(180%);
+
+  --shadow-active: 0 22px 70px 4px rgba(0, 0, 0, 0.56), 0 0 0 0.5px rgba(0, 0, 0, 0.25);
+  --shadow-inactive: 0 8px 26px 2px rgba(0, 0, 0, 0.28), 0 0 0 0.5px rgba(0, 0, 0, 0.18);
+
+  --fs-ui: 13px;
+}
+
+[data-theme='dark'] {
+  --traffic-idle: #5a5a5c;
+}
