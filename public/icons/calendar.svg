@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024" role="img">
+  <title>Calendar</title>
+  <defs>
+    <linearGradient id="calRed" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ff6b6b"/>
+      <stop offset="100%" stop-color="#d70015"/>
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="1024" rx="220" ry="220" fill="white"/>
+  <rect width="1024" height="1024" rx="220" ry="220" fill="none" stroke="#e5e5ea" stroke-width="3"/>
+  <!-- red header -->
+  <path d="M 0 220 Q 0 0 220 0 L 804 0 Q 1024 0 1024 220 L 1024 260 L 0 260 Z" fill="url(#calRed)"/>
+  <!-- month label -->
+  <text x="512" y="185" text-anchor="middle" font-family="-apple-system, Inter, sans-serif" font-size="92" font-weight="600" fill="white" letter-spacing="2">APRIL</text>
+  <!-- big date -->
+  <text x="512" y="690" text-anchor="middle" font-family="-apple-system, Inter, Helvetica, sans-serif" font-size="460" font-weight="200" fill="#1d1d1f">15</text>
+  <!-- weekday dots decoration similar to Big Sur -->
+  <g fill="#ff3b30" opacity="0.0">
+    <circle cx="200" cy="320" r="8"/>
+  </g>
+  <!-- inner shadow at top -->
+  <rect x="0" y="260" width="1024" height="28" fill="#000" opacity="0.06"/>
+</svg>

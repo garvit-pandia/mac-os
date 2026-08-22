@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024" role="img">
+  <title>Mail</title>
+  <defs>
+    <linearGradient id="mailBg" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#e8e8ed"/>
+    </linearGradient>
+    <linearGradient id="envShadow" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#f5f5f7"/>
+      <stop offset="100%" stop-color="#d1d1d6"/>
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="1024" rx="220" ry="220" fill="url(#mailBg)"/>
+  <!-- envelope body -->
+  <g transform="translate(102 300)">
+    <rect x="0" y="0" width="820" height="520" rx="42" fill="white" stroke="#d1d1d6" stroke-width="8"/>
+    <!-- envelope flap triangle lines -->
+    <path d="M 0 40 Q 12 20 36 14 L 410 260 L 784 14 Q 808 20 820 40 L 410 340 Z" fill="none" stroke="#d1d1d6" stroke-width="10" stroke-linejoin="round" opacity="0.95"/>
+    <path d="M 0 40 L 410 340 L 820 40" fill="none" stroke="#e5e5ea" stroke-width="6" stroke-linejoin="round"/>
+    <!-- bottom triangle -->
+    <path d="M 0 480 Q 0 520 40 520 L 780 520 Q 820 520 820 480 L 410 260 Z" fill="white" stroke="#d1d1d6" stroke-width="10" stroke-linejoin="round"/>
+    <path d="M 40 520 L 410 260 L 780 520" fill="none" stroke="#d1d1d6" stroke-width="9" stroke-linejoin="round"/>
+    <!-- subtle inner shadow -->
+    <rect x="0" y="0" width="820" height="28" rx="42" fill="#000" opacity="0.04"/>
+  </g>
+  <!-- stamp / badge -->
+  <g transform="translate(680 220)">
+    <rect x="0" y="0" width="180" height="180" rx="22" fill="#ff3b30" stroke="white" stroke-width="8"/>
+    <text x="90" y="122" text-anchor="middle" font-family="-apple-system, Inter, sans-serif" font-size="110" font-weight="700" fill="white">@</text>
+    <!-- perforation dots -->
+    <g fill="white" opacity="0.9">
+      <circle cx="20" cy="20" r="6"/><circle cx="40" cy="20" r="6"/><circle cx="60" cy="20" r="6"/><circle cx="80" cy="20" r="6"/><circle cx="100" cy="20" r="6"/><circle cx="120" cy="20" r="6"/><circle cx="140" cy="20" r="6"/><circle cx="160" cy="20" r="6"/>
+    </g>
+  </g>
+  <!-- airmail stripes on bottom edge -->
+  <g transform="translate(102 780)">
+    <path d="M 0 24 L 820 24" stroke="#ff3b30" stroke-width="16" stroke-dasharray="28 16" opacity="0.95"/>
+    <path d="M 0 44 L 820 44" stroke="#007aff" stroke-width="16" stroke-dasharray="28 16" opacity="0.95"/>
+  </g>
+</svg>

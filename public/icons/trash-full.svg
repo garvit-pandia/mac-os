@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024" role="img">
+  <title>Trash Full</title>
+  <defs>
+    <linearGradient id="trashFullGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#e8e8ed"/>
+    </linearGradient>
+    <linearGradient id="lidFullGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#f5f5f7"/>
+      <stop offset="100%" stop-color="#c7c7cc"/>
+    </linearGradient>
+    <linearGradient id="paperGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#f2f2f7"/>
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="1024" rx="220" ry="220" fill="white" fill-opacity="0.0"/>
+  <ellipse cx="512" cy="840" rx="280" ry="56" fill="#000" opacity="0.08"/>
+  <!-- papers sticking out -->
+  <g transform="translate(512 360)">
+    <!-- crumpled paper 1 -->
+    <g transform="rotate(-18)">
+      <rect x="-160" y="-90" width="220" height="140" rx="22" fill="url(#paperGrad)" stroke="#d1d1d6" stroke-width="6"/>
+      <g stroke="#e5e5ea" stroke-width="6" stroke-linecap="round">
+        <line x1="-120" y1="-40" x2="20" y2="-40"/>
+        <line x1="-120" y1="-10" x2="20" y2="-10"/>
+        <line x1="-120" y1="20" x2="20" y2="20"/>
+      </g>
+    </g>
+    <!-- paper 2 -->
+    <g transform="rotate(14) translate(90 -30)">
+      <rect x="-140" y="-80" width="200" height="130" rx="22" fill="white" stroke="#d1d1d6" stroke-width="6"/>
+      <g stroke="#e5e5ea" stroke-width="5" stroke-linecap="round">
+        <line x1="-110" y1="-35" x2="20" y2="-35"/>
+        <line x1="-110" y1="-10" x2="20" y2="-10"/>
+      </g>
+    </g>
+    <!-- paper 3 small -->
+    <g transform="rotate(-42) translate(-60 40)">
+      <ellipse cx="0" cy="0" rx="90" ry="62" fill="white" stroke="#d1d1d6" stroke-width="6"/>
+      <path d="M -50 -10 Q -10 -30 30 -8" stroke="#e5e5ea" stroke-width="5" fill="none" stroke-linecap="round"/>
+    </g>
+  </g>
+  <!-- bin body (slightly occluded by papers) -->
+  <g transform="translate(512 520)">
+    <path d="M -230 -120 L 230 -120 L 200 260 Q 200 290 0 290 Q -200 290 -200 260 Z" fill="url(#trashFullGrad)" stroke="#c7c7cc" stroke-width="10" stroke-linejoin="round"/>
+    <g stroke="#d1d1d6" stroke-width="12" stroke-linecap="round" opacity="0.9">
+      <line x1="-120" y1="-80" x2="-132" y2="240"/>
+      <line x1="0" y1="-80" x2="0" y2="262"/>
+      <line x1="120" y1="-80" x2="132" y2="240"/>
+    </g>
+    <!-- lid open slightly angled behind papers -->
+    <g transform="translate(90 -210) rotate(22)">
+      <rect x="-260" y="-34" width="520" height="68" rx="22" fill="url(#lidFullGrad)" stroke="#c7c7cc" stroke-width="8"/>
+      <rect x="-90" y="-68" width="180" height="48" rx="18" fill="url(#lidFullGrad)" stroke="#c7c7cc" stroke-width="8"/>
+      <rect x="-240" y="-24" width="480" height="14" rx="7" fill="white" opacity="0.55"/>
+    </g>
+  </g>
+</svg>

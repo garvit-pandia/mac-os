@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024" role="img">
+  <title>Settings</title>
+  <defs>
+    <linearGradient id="settingsBg" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#e8e8ed"/>
+      <stop offset="100%" stop-color="#c7c7cc"/>
+    </linearGradient>
+    <linearGradient id="gearGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#8e8e93"/>
+      <stop offset="100%" stop-color="#636366"/>
+    </linearGradient>
+    <linearGradient id="gearHighlight" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#aeaeb2"/>
+      <stop offset="100%" stop-color="#636366"/>
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="1024" rx="220" ry="220" fill="url(#settingsBg)"/>
+  <!-- larger gear -->
+  <g transform="translate(512 512)">
+    <!-- gear shape approximated with path -->
+    <path d="M 0 -220 L 48 -208 L 78 -194 L 110 -164 L 164 -110 L 194 -78 L 208 -48 L 220 0 L 208 48 L 194 78 L 164 110 L 110 164 L 78 194 L 48 208 L 0 220 L -48 208 L -78 194 L -110 164 L -164 110 L -194 78 L -208 48 L -220 0 L -208 -48 L -194 -78 L -164 -110 L -110 -164 L -78 -194 L -48 -208 Z" fill="url(#gearGrad)" stroke="white" stroke-opacity="0.35" stroke-width="10"/>
+    <circle r="92" fill="url(#settingsBg)" stroke="#8e8e93" stroke-width="10"/>
+    <!-- inner smaller gear for Big Sur settings (two gears overlapping) -->
+    <g transform="translate(110 110) scale(0.68)">
+      <path d="M 0 -150 L 32 -142 L 52 -130 L 74 -110 L 110 -74 L 130 -52 L 142 -32 L 150 0 L 142 32 L 130 52 L 110 74 L 74 110 L 52 130 L 32 142 L 0 150 L -32 142 L -52 130 L -74 110 L -110 74 L -130 52 L -142 32 L -150 0 L -142 -32 L -130 -52 L -110 -74 L -74 -110 L -52 -130 L -32 -142 Z" fill="url(#gearHighlight)" opacity="0.95"/>
+      <circle r="58" fill="url(#settingsBg)"/>
+    </g>
+  </g>
+</svg>

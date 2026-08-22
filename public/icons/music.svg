@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024" role="img">
+  <title>Music</title>
+  <defs>
+    <linearGradient id="musicGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ff7a9e"/>
+      <stop offset="45%" stop-color="#ff2d55"/>
+      <stop offset="100%" stop-color="#d70037"/>
+    </linearGradient>
+    <linearGradient id="musicHighlight" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="white" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="white" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="1024" rx="220" ry="220" fill="url(#musicGrad)"/>
+  <ellipse cx="512" cy="180" rx="340" ry="90" fill="url(#musicHighlight)"/>
+  <!-- musical note -->
+  <g fill="white">
+    <!-- note head bottom -->
+    <ellipse cx="372" cy="720" rx="138" ry="118"/>
+    <ellipse cx="652" cy="670" rx="138" ry="118"/>
+    <!-- stems -->
+    <rect x="496" y="260" width="28" height="440" rx="14" ry="14"/>
+    <rect x="776" y="210" width="28" height="440" rx="14" ry="14"/>
+    <!-- beam / flag -->
+    <path d="M 524 260 L 804 210 L 804 310 L 524 360 Z" fill="white"/>
+    <!-- subtle shadow -->
+    <ellipse cx="372" cy="720" rx="138" ry="118" fill="none" stroke="#d70037" stroke-opacity="0.08" stroke-width="6"/>
+  </g>
+  <!-- inner cut for note heads to show gap -->
+  <ellipse cx="372" cy="720" rx="62" ry="48" fill="url(#musicGrad)" opacity="0.0"/>
+</svg>

@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024" role="img" aria-labelledby="title">
+  <title>Finder</title>
+  <defs>
+    <linearGradient id="finderGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#6ec1ff"/>
+      <stop offset="35%" stop-color="#2a9eff"/>
+      <stop offset="100%" stop-color="#0058d1"/>
+    </linearGradient>
+    <linearGradient id="faceGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#e8f0ff"/>
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="1024" rx="220" ry="220" fill="url(#finderGrad)"/>
+  <!-- smiling face -->
+  <g transform="translate(512 560)">
+    <!-- face shape -->
+    <path d="M -280 -180 Q -280 -260 0 -270 Q 280 -260 280 -180 L 280 140 Q 280 240 0 250 Q -280 240 -280 140 Z" fill="url(#faceGrad)" stroke="#004aad" stroke-opacity="0.08" stroke-width="6"/>
+    <!-- left eye -->
+    <ellipse cx="-110" cy="-30" rx="78" ry="92" fill="#1d1d1f"/>
+    <ellipse cx="-95" cy="-58" rx="18" ry="22" fill="white" opacity="0.95"/>
+    <!-- right eye -->
+    <ellipse cx="110" cy="-30" rx="78" ry="92" fill="#1d1d1f"/>
+    <ellipse cx="125" cy="-58" rx="18" ry="22" fill="white" opacity="0.95"/>
+    <!-- nose -->
+    <path d="M -42 38 Q 0 72 42 38 Q 18 86 0 92 Q -18 86 -42 38 Z" fill="#2b2b2e"/>
+    <!-- smile -->
+    <path d="M -140 110 Q 0 175 140 110 Q 80 145 0 155 Q -80 145 -140 110 Z" fill="#1d1d1f"/>
+    <path d="M -125 118 Q 0 170 125 118" fill="none" stroke="white" stroke-width="6" stroke-linecap="round" opacity="0.0"/>
+  </g>
+  <!-- gloss highlight -->
+  <path d="M 180 140 Q 300 90 420 140 Q 360 180 180 140" fill="white" opacity="0.12"/>
+</svg>

@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024" role="img">
+  <title>Terminal</title>
+  <defs>
+    <linearGradient id="termBg" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#3a3a3c"/>
+      <stop offset="100%" stop-color="#0a0a0a"/>
+    </linearGradient>
+    <linearGradient id="termHeader" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#5a5a5e"/>
+      <stop offset="100%" stop-color="#2c2c2e"/>
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="1024" rx="220" ry="220" fill="url(#termBg)" stroke="#1c1c1e" stroke-width="4"/>
+  <!-- title bar area like Big Sur terminal -->
+  <rect x="0" y="0" width="1024" height="92" rx="220" ry="220" fill="url(#termHeader)"/>
+  <rect x="0" y="46" width="1024" height="46" fill="url(#termHeader)"/>
+  <!-- traffic lights placeholder subtle -->
+  <circle cx="68" cy="46" r="18" fill="#ff5f57" opacity="0.95"/>
+  <circle cx="110" cy="46" r="18" fill="#febc2e" opacity="0.95"/>
+  <circle cx="152" cy="46" r="18" fill="#28c840" opacity="0.95"/>
+  <!-- prompt -->
+  <g font-family="Menlo, 'Courier New', monospace" font-size="84" font-weight="700">
+    <text x="96" y="340" fill="#30d158">&gt;_</text>
+    <text x="96" y="460" fill="#aeaeb2" font-size="52" font-weight="500">garvit@macbook — zsh</text>
+  </g>
+  <!-- cursor -->
+  <rect x="100" y="510" width="280" height="38" rx="6" fill="white" opacity="0.92"/>
+  <text x="108" y="540" font-family="Menlo, monospace" font-size="34" fill="#1c1c1e">%  ls -lh</text>
+  <!-- window content lines -->
+  <g fill="#30d158" opacity="0.9" font-family="Menlo, monospace" font-size="32">
+    <text x="96" y="640">drwxr-xr-x  5 garvit  staff   160B  Jun 22  Big Sur</text>
+    <text x="96" y="690" fill="#8e8e93">-rw-r--r--  1 garvit  staff   4.8M  Jun 22  wallpaper.jpg</text>
+  </g>
+  <rect x="96" y="730" width="22" height="42" fill="white" opacity="0.85"/>
+</svg>

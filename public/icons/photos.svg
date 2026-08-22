@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024" role="img">
+  <title>Photos</title>
+  <defs>
+    <linearGradient id="photosBg" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#f0f0f5"/>
+    </linearGradient>
+    <linearGradient id="petal1" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#30d158"/>
+      <stop offset="100%" stop-color="#248a3d"/>
+    </linearGradient>
+    <linearGradient id="petal2" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffd60a"/>
+      <stop offset="100%" stop-color="#ffb340"/>
+    </linearGradient>
+    <linearGradient id="petal3" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ff9f0a"/>
+      <stop offset="100%" stop-color="#ff6b22"/>
+    </linearGradient>
+    <linearGradient id="petal4" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ff375f"/>
+      <stop offset="100%" stop-color="#d70015"/>
+    </linearGradient>
+    <linearGradient id="petal5" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#bf5af2"/>
+      <stop offset="100%" stop-color="#8e4ec6"/>
+    </linearGradient>
+    <linearGradient id="petal6" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#5e5ce6"/>
+      <stop offset="100%" stop-color="#3634a3"/>
+    </linearGradient>
+    <linearGradient id="petal7" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#64d2ff"/>
+      <stop offset="100%" stop-color="#007aff"/>
+    </linearGradient>
+    <linearGradient id="petal8" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#40c8e0"/>
+      <stop offset="100%" stop-color="#0a84ff"/>
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="1024" rx="220" ry="220" fill="url(#photosBg)"/>
+  <!-- subtle border -->
+  <rect width="1024" height="1024" rx="220" ry="220" fill="none" stroke="#d1d1d6" stroke-opacity="0.35" stroke-width="3"/>
+  <!-- flower petals -->
+  <g transform="translate(512 512)">
+    <ellipse cx="0" cy="-210" rx="130" ry="210" fill="url(#petal1)" transform="rotate(0)"/>
+    <ellipse cx="0" cy="-210" rx="130" ry="210" fill="url(#petal2)" transform="rotate(45)"/>
+    <ellipse cx="0" cy="-210" rx="130" ry="210" fill="url(#petal3)" transform="rotate(90)"/>
+    <ellipse cx="0" cy="-210" rx="130" ry="210" fill="url(#petal4)" transform="rotate(135)"/>
+    <ellipse cx="0" cy="-210" rx="130" ry="210" fill="url(#petal5)" transform="rotate(180)"/>
+    <ellipse cx="0" cy="-210" rx="130" ry="210" fill="url(#petal6)" transform="rotate(225)"/>
+    <ellipse cx="0" cy="-210" rx="130" ry="210" fill="url(#petal7)" transform="rotate(270)"/>
+    <ellipse cx="0" cy="-210" rx="130" ry="210" fill="url(#petal8)" transform="rotate(315)"/>
+    <!-- center white -->
+    <circle r="78" fill="white" stroke="#e5e5ea" stroke-width="4"/>
+    <circle r="42" fill="#f5f5f7"/>
+  </g>
+</svg>

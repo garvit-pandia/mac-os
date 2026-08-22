@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024" role="img" aria-labelledby="title">
+  <title>Safari</title>
+  <defs>
+    <linearGradient id="safariGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#5ac8fa"/>
+      <stop offset="45%" stop-color="#007aff"/>
+      <stop offset="100%" stop-color="#0040a0"/>
+    </linearGradient>
+    <radialGradient id="compassBg" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#e6f0ff"/>
+    </radialGradient>
+    <linearGradient id="needleRed" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ff6b6b"/>
+      <stop offset="100%" stop-color="#d70015"/>
+    </linearGradient>
+    <linearGradient id="needleWhite" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#d1d1d6"/>
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="1024" rx="220" ry="220" fill="url(#safariGrad)"/>
+  <!-- compass dial -->
+  <circle cx="512" cy="512" r="340" fill="url(#compassBg)" stroke="white" stroke-opacity="0.35" stroke-width="14"/>
+  <circle cx="512" cy="512" r="318" fill="none" stroke="#007aff" stroke-opacity="0.12" stroke-width="36"/>
+  <!-- tick marks -->
+  <g stroke="#007aff" stroke-opacity="0.18" stroke-width="10" stroke-linecap="round">
+    <line x1="512" y1="212" x2="512" y2="252"/>
+    <line x1="512" y1="772" x2="512" y2="812"/>
+    <line x1="212" y1="512" x2="252" y2="512"/>
+    <line x1="772" y1="512" x2="812" y2="512"/>
+    <line x1="300" y1="300" x2="328" y2="328"/>
+    <line x1="724" y1="724" x2="696" y2="696"/>
+    <line x1="724" y1="300" x2="696" y2="328"/>
+    <line x1="300" y1="724" x2="328" y2="696"/>
+  </g>
+  <!-- compass needle -->
+  <g transform="rotate(-22 512 512)">
+    <path d="M 512 198 L 562 512 L 512 826 L 462 512 Z" fill="url(#needleWhite)" stroke="#8e8e93" stroke-width="3" stroke-opacity="0.2"/>
+    <path d="M 512 198 L 562 512 L 512 512 Z" fill="url(#needleRed)"/>
+    <path d="M 512 826 L 462 512 L 512 512 Z" fill="url(#needleRed)" opacity="0.95"/>
+    <circle cx="512" cy="512" r="28" fill="#1d1d1f" stroke="white" stroke-width="5"/>
+    <circle cx="512" cy="512" r="10" fill="white"/>
+  </g>
+  <!-- center highlight -->
+  <ellipse cx="380" cy="300" rx="140" ry="70" fill="white" opacity="0.10" transform="rotate(-18 380 300)"/>
+</svg>

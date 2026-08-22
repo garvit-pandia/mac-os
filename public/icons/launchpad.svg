@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024" role="img">
+  <title>Launchpad</title>
+  <defs>
+    <linearGradient id="lpBg" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#8e8e93"/>
+      <stop offset="100%" stop-color="#636366"/>
+    </linearGradient>
+    <linearGradient id="lpHighlight" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="white" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="white" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="1024" rx="220" ry="220" fill="url(#lpBg)"/>
+  <ellipse cx="512" cy="160" rx="380" ry="90" fill="url(#lpHighlight)"/>
+  <!-- rocket icon central ? Big Sur launchpad is grid of colorful squares, but we mimic grid 3x3 with Big Sur icon colors -->
+  <g transform="translate(512 512)">
+    <!-- grid 3x3 squares with rounded corners -->
+    <!-- row -1 -->
+    <rect x="-246" y="-246" width="146" height="146" rx="32" fill="#ff3b30"/>
+    <rect x="-73" y="-246" width="146" height="146" rx="32" fill="#ff9500"/>
+    <rect x="100" y="-246" width="146" height="146" rx="32" fill="#ffcc02"/>
+    <!-- row 0 -->
+    <rect x="-246" y="-73" width="146" height="146" rx="32" fill="#30d158"/>
+    <rect x="-73" y="-73" width="146" height="146" rx="32" fill="#64d2ff"/>
+    <rect x="100" y="-73" width="146" height="146" rx="32" fill="#5e5ce6"/>
+    <!-- row 1 -->
+    <rect x="-246" y="100" width="146" height="146" rx="32" fill="#bf5af2"/>
+    <rect x="-73" y="100" width="146" height="146" rx="32" fill="#ff375f"/>
+    <rect x="100" y="100" width="146" height="146" rx="32" fill="#aeaeb2"/>
+    <!-- icons inside squares small glyphs -->
+    <g fill="white" opacity="0.92" font-family="sans-serif" font-weight="700">
+      <text x="-173" y="-150" text-anchor="middle" font-size="72">◉</text>
+      <text x="0" y="-150" text-anchor="middle" font-size="72">✦</text>
+      <text x="173" y="-150" text-anchor="middle" font-size="72">♪</text>
+      <text x="-173" y="22" text-anchor="middle" font-size="64">◐</text>
+      <text x="0" y="22" text-anchor="middle" font-size="68">✚</text>
+      <text x="173" y="22" text-anchor="middle" font-size="64">⚙</text>
+      <text x="-173" y="195" text-anchor="middle" font-size="64">✉</text>
+      <text x="0" y="195" text-anchor="middle" font-size="64">✎</text>
+      <text x="173" y="195" text-anchor="middle" font-size="52">⋯</text>
+    </g>
+  </g>
+</svg>
