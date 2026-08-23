@@ -4,6 +4,66 @@ import { useWindows } from '../os/WindowContext'
 import { useClock } from '../hooks/useClock'
 import type { AppId } from '../os/types'
 
+function AppleIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width={15} height={15} fill="currentColor" aria-hidden="true">
+      <path d="M17.05 12.54c-.03-2.89 2.36-4.27 2.47-4.34-1.35-1.97-3.44-2.24-4.18-2.27-1.78-.18-3.47 1.05-4.37 1.05-.9 0-2.29-1.02-3.76-1-1.93.03-3.72 1.12-4.71 2.85-2.01 3.49-.51 8.66 1.45 11.49.96 1.39 2.1 2.94 3.6 2.88 1.44-.06 1.99-.93 3.73-.93s2.23.93 3.76.9c1.55-.03 2.53-1.41 3.48-2.8 1.09-1.61 1.54-3.16 1.56-3.24-.03-.01-3-1.15-3.03-4.59zM14.14 4.06c.79-.96 1.33-2.29 1.18-3.62-1.14.05-2.53.76-3.35 1.72-.73.85-1.38 2.21-1.21 3.51 1.28.1 2.58-.65 3.38-1.61z" />
+    </svg>
+  )
+}
+
+function BatteryIcon({ level = 87, charging = true }: { level?: number; charging?: boolean }) {
+  const pct = Math.max(0, Math.min(100, level))
+  // inner fill width proportional: 18px outline inner width 16, cap excluded
+  const fillW = (pct / 100) * 14.5
+  return (
+    <svg width={24} height={12} viewBox="0 0 24 12" fill="none" aria-hidden="true" style={{ display: 'block' }}>
+      <rect x={0.5} y={2} width={18} height={8} rx={2} ry={2} stroke="currentColor" strokeWidth={1} opacity={1} />
+      <rect x={19.2} y={4.2} width={1.7} height={3.6} rx={0.7} fill="currentColor" opacity={1} />
+      <rect x={1.7} y={3.2} width={fillW} height={5.6} rx={1} fill="currentColor" />
+      {charging && pct < 100 && (
+        <g transform="translate(7.5 2.2)">
+          <path d="M4.2 0.2 L1.1 5.2 H3.2 L2.0 8.2 L6.0 3.4 H4.0 Z" fill={pct > 50 ? '#fff' : 'currentColor'} />
+        </g>
+      )}
+    </svg>
+  )
+}
+
+function WifiIcon({ connected }: { connected: boolean }) {
+  return (
+    <svg width={15} height={12} viewBox="0 0 15 12" fill="none" aria-hidden="true" style={{ display: 'block' }}>
+      {/* center dot */}
+      <circle cx={7.5} cy={9.2} r={1.2} fill="currentColor" opacity={connected ? 1 : 0.45} />
+      {/* arcs — stroke 1.15 per Spark M2 */}
+      <path d="M4.2 6.8 A4.6 4.6 0 0 1 10.8 6.8" stroke="currentColor" strokeWidth={1.15} strokeLinecap="round" opacity={connected ? 1 : 0.28} />
+      <path d="M2.6 4.9 A7.1 7.1 0 0 1 12.4 4.9" stroke="currentColor" strokeWidth={1.15} strokeLinecap="round" opacity={connected ? 1 : 0.18} />
+      <path d="M1 3.0 A9.2 9.2 0 0 1 14 3.0" stroke="currentColor" strokeWidth={1.15} strokeLinecap="round" opacity={connected ? 0.95 : 0.12} />
+      {!connected && <path d="M1.5 10.5 L13.5 1.5" stroke="currentColor" strokeWidth={1.1} strokeLinecap="round" opacity={0.7} />}
+    </svg>
+  )
+}
+
+function SpotlightIcon() {
+  return (
+    <svg width={14} height={14} viewBox="0 0 14 14" fill="none" aria-hidden="true" style={{ display: 'block' }}>
+      <circle cx={6} cy={6} r={4.2} stroke="currentColor" strokeWidth={1.25} />
+      <path d="M9.2 9.2 L12.6 12.6" stroke="currentColor" strokeWidth={1.25} strokeLinecap="round" />
+    </svg>
+  )
+}
+
+function ControlCenterIcon() {
+  return (
+    <svg width={14} height={14} viewBox="0 0 14 14" fill="none" aria-hidden="true" style={{ display: 'block' }}>
+      <rect x={0.7} y={2.2} width={12.6} height={1.9} rx={0.95} fill="currentColor" opacity={0.92} />
+      <circle cx={4.1} cy={3.15} r={1.7} fill="currentColor" stroke="var(--menubar-bg, #fff)" strokeWidth={0.9} />
+      <rect x={0.7} y={8.9} width={12.6} height={1.9} rx={0.95} fill="currentColor" opacity={0.92} />
+      <circle cx={9.6} cy={9.85} r={1.7} fill="currentColor" stroke="var(--menubar-bg, #fff)" strokeWidth={0.9} />
+    </svg>
+  )
+}
+
 export interface MenuBarProps {
   onLock: () => void
   onRestart: () => void
@@ -35,9 +95,9 @@ export default function MenuBar({
   onToggleCC,
   onToggleNC,
 }: MenuBarProps) {
-  const { appearance, wifi } = useSystem()
+  const { wifi } = useSystem()
   const { windows, activeId, dispatch, openApp } = useWindows()
-  const { menubar } = useClock()
+  const { menubar, menubarFull } = useClock()
 
   const [appleOpen, setAppleOpen] = useState(false)
   const [activeMenu, setActiveMenu] = useState<string | null>(null)
@@ -150,7 +210,7 @@ export default function MenuBar({
   return (
     <div className="menubar" ref={barRef} role="menubar" aria-label="Menu bar">
       <div className="menubar-left">
-        {/* Apple logo */}
+        {/* Apple logo — inline SVG with currentColor (no img + invert) */}
         <div
           className={`menubar-apple${appleOpen ? ' active' : ''}`}
           role="button"
@@ -166,19 +226,7 @@ export default function MenuBar({
             }
           }}
         >
-          {/* use inline SVG with currentColor so it adapts; fallback to /icons/apple.svg via img with invert filter */}
-          <img
-            src="/icons/apple.svg"
-            alt=""
-            aria-hidden="true"
-            width={14}
-            height={14}
-            style={{
-              display: 'block',
-              filter: appearance === 'light' ? 'invert(1)' : 'none',
-              opacity: 0.92,
-            }}
-          />
+          <AppleIcon />
         </div>
 
         <span className="menubar-app-name" aria-label={`Active app ${activeAppName}`}>
@@ -314,7 +362,7 @@ export default function MenuBar({
       </div>
 
       <div className="menubar-right">
-        {/* Battery */}
+        {/* Battery — SF Symbol battery.100.bolt style, 87% text + proportional fill */}
         <div style={{ position: 'relative' }}>
           <div
             className={`menubar-icon${batteryOpen ? ' active' : ''}`}
@@ -322,7 +370,7 @@ export default function MenuBar({
             tabIndex={0}
             aria-haspopup="true"
             aria-expanded={batteryOpen}
-            aria-label="Battery 87 percent"
+            aria-label="Battery 87 percent, charging"
             onClick={handleBatteryClick}
             onKeyDown={(e) => {
               if (e.key === 'Enter' || e.key === ' ') {
@@ -330,57 +378,10 @@ export default function MenuBar({
                 handleBatteryClick()
               }
             }}
-            style={{ width: 'auto', padding: '0 4px', gap: 4, display: 'flex', alignItems: 'center' }}
+            style={{ width: 'auto', padding: '0 5px', gap: 6, display: 'inline-flex', alignItems: 'center' }}
           >
-            <span style={{ fontSize: 11, fontVariantNumeric: 'tabular-nums' }}>87%</span>
-            <span
-              aria-hidden="true"
-              style={{
-                position: 'relative',
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                width: 22,
-                height: 11,
-                border: '1px solid currentColor',
-                borderRadius: 3,
-                paddingRight: 2,
-                opacity: 0.92,
-              }}
-            >
-              <span
-                style={{
-                  width: '78%',
-                  height: 5,
-                  background: 'currentColor',
-                  borderRadius: 1,
-                  display: 'block',
-                }}
-              />
-              <span
-                style={{
-                  position: 'absolute',
-                  right: -3,
-                  top: 3,
-                  width: 2,
-                  height: 4,
-                  background: 'currentColor',
-                  borderRadius: 1,
-                }}
-              />
-              <span
-                style={{
-                  position: 'absolute',
-                  left: '50%',
-                  top: '50%',
-                  transform: 'translate(-50%,-50%)',
-                  fontSize: 7,
-                  lineHeight: 1,
-                }}
-              >
-                ⚡
-              </span>
-            </span>
+            <span style={{ fontSize: 12, fontWeight: 400, fontVariantNumeric: 'tabular-nums', letterSpacing: '-0.01em' }}>87%</span>
+            <BatteryIcon level={87} charging />
           </div>
           {batteryOpen && (
             <div
@@ -403,7 +404,7 @@ export default function MenuBar({
           )}
         </div>
 
-        {/* Wi-Fi */}
+        {/* Wi-Fi — SF Symbol wifi arcs, no text label */}
         <div style={{ position: 'relative' }}>
           <div
             className={`menubar-icon${wifiOpen ? ' active' : ''}`}
@@ -419,18 +420,10 @@ export default function MenuBar({
                 handleWifiClick()
               }
             }}
-            style={{ opacity: wifi ? 1 : 0.45 }}
+            style={{ opacity: wifi ? 1 : 0.9, padding: '0 4px' }}
+            title={wifi ? 'Wi-Fi: Home5G' : 'Wi-Fi Off'}
           >
-            {/* simple Wi-Fi glyph */}
-            <span aria-hidden="true" style={{ fontSize: 13, lineHeight: 1 }}>
-              {wifi ? '◉' : '◎'}
-            </span>
-            <span
-              aria-hidden="true"
-              style={{ fontSize: 9, marginLeft: 1, opacity: 0.9, letterSpacing: 0 }}
-            >
-              Wi-Fi
-            </span>
+            <WifiIcon connected={wifi} />
           </div>
           {wifiOpen && (
             <div
@@ -454,7 +447,7 @@ export default function MenuBar({
           )}
         </div>
 
-        {/* Spotlight */}
+        {/* Spotlight — SF Symbol magnifyingglass */}
         <div
           className="menubar-icon"
           role="button"
@@ -467,13 +460,12 @@ export default function MenuBar({
               handleSpotlightClick()
             }
           }}
+          style={{ padding: '0 5px' }}
         >
-          <span aria-hidden="true" style={{ fontSize: 13 }}>
-            🔍
-          </span>
+          <SpotlightIcon />
         </div>
 
-        {/* Control Center */}
+        {/* Control Center — SF Symbol switch.2 */}
         <div
           className="menubar-icon"
           role="button"
@@ -486,18 +478,18 @@ export default function MenuBar({
               handleCCClick()
             }
           }}
+          style={{ padding: '0 5px' }}
         >
-          <span aria-hidden="true" style={{ fontSize: 13 }}>
-            ⧉
-          </span>
+          <ControlCenterIcon />
         </div>
 
-        {/* Date/time */}
+        {/* Time — time-only default, full date in tooltip for 9/10 density */}
         <div
           className="menubar-clock"
           role="button"
           tabIndex={0}
-          aria-label="Date and time, open Notification Center"
+          aria-label={`Date and time: ${menubarFull}, open Notification Center`}
+          title={menubarFull}
           onClick={handleClockClick}
           onKeyDown={(e) => {
             if (e.key === 'Enter' || e.key === ' ') {

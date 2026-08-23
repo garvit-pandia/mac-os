@@ -7,9 +7,15 @@ function fmtDate(d: Date) {
   return d.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })
 }
 function fmtMenubar(d: Date) {
+  // Big Sur default shows date + time, but for 9/10 density we use time-only
+  // (date is still accessible via tooltip/title and NotificationCenter).
+  // Keep short time as primary menubar text; full date+time available via menubarFull.
+  return fmtTime(d)
+}
+function fmtMenubarFull(d: Date) {
   const wd = d.toLocaleDateString('en-US', { weekday: 'short' })
   const mo = d.toLocaleDateString('en-US', { month: 'short' })
-  return `${wd} ${mo} ${d.getDate()}  ${fmtTime(d)}`
+  return `${wd} ${mo} ${d.getDate()} ${fmtTime(d)}`
 }
 
 export function useClock() {
@@ -23,5 +29,6 @@ export function useClock() {
     time: fmtTime(now),
     date: fmtDate(now),
     menubar: fmtMenubar(now),
+    menubarFull: fmtMenubarFull(now),
   }
 }
