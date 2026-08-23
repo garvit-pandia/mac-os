@@ -3,4 +3,9 @@ dist/
 *.local
 .DS_Store
 .playwright-mcp/
-screenshots/
+/screenshots/
+docs/screenshots/*.png
+!docs/screenshots/desktop-1920x1080.png
+!docs/screenshots/cc-1920x1080.png
+!docs/screenshots/desktop-1280x720.png
+!docs/screenshots/cc-1280x720.png
