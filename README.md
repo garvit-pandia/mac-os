@@ -1,5 +1,7 @@
 # macOS Big Sur — Web Simulator
 
+> **Live demo: [mac-os-gules.vercel.app](https://mac-os-gules.vercel.app/)**
+
 An educational, non-commercial re-creation of **macOS 11 Big Sur** in the browser: boot → lock → desktop with a vibrancy menu bar, magnifying dock, window manager, Control Center, Spotlight, Launchpad, Mission Control — and 11 working apps.
 
 Single-page **Vite + React 19 + TypeScript**, plain CSS (no Tailwind), 184 unit tests.
