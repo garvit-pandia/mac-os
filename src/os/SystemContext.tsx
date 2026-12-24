@@ -9,9 +9,11 @@ const DEFAULT: SystemState = {
   dockMagnify: true,
   brightness: 100,
   volume: 70,
+  keyboardBrightness: 50,
   wifi: true,
   bluetooth: true,
   dnd: false,
+  screenMirroring: false,
 }
 
 type Ctx = SystemState & {
@@ -22,9 +24,11 @@ type Ctx = SystemState & {
   setDockMagnify: (v: boolean) => void
   setBrightness: (v: number) => void
   setVolume: (v: number) => void
+  setKeyboardBrightness: (v: number) => void
   setWifi: (v: boolean) => void
   setBluetooth: (v: boolean) => void
   setDnd: (v: boolean) => void
+  setScreenMirroring: (v: boolean) => void
 }
 
 const SystemContext = createContext<Ctx | null>(null)
@@ -65,9 +69,11 @@ export function SystemProvider({ children }: { children: ReactNode }) {
       setDockMagnify: (dockMagnify) => setS((p) => ({ ...p, dockMagnify })),
       setBrightness: (brightness) => setS((p) => ({ ...p, brightness })),
       setVolume: (volume) => setS((p) => ({ ...p, volume })),
+      setKeyboardBrightness: (keyboardBrightness) => setS((p) => ({ ...p, keyboardBrightness })),
       setWifi: (wifi) => setS((p) => ({ ...p, wifi })),
       setBluetooth: (bluetooth) => setS((p) => ({ ...p, bluetooth })),
       setDnd: (dnd) => setS((p) => ({ ...p, dnd })),
+      setScreenMirroring: (screenMirroring) => setS((p) => ({ ...p, screenMirroring })),
     }),
     [s],
   )

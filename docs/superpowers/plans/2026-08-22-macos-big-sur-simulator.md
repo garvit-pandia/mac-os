@@ -9,7 +9,7 @@
 **Tech Stack:** Vite 8 · React 19 · TypeScript · plain CSS (custom properties + BEM-ish classes; no Tailwind by design) · @fontsource-variable/inter (SF Pro fallback) · vitest (logic tests) · oxlint · Playwright MCP (visual QA).
 
 **Constraints & conventions**
-- Port: Vite default **5173** (PORT-REGISTRY: 8000/8001 owned, 9222/46537 reserved — untouched).
+- Port: **5175** per `../PORT-REGISTRY.md` (pinned `strictPort` in `vite.config.ts`).
 - Educational/non-commercial use of Apple imagery per project owner's instruction: real Apple wallpapers downloaded from public archives; app icons are hand-authored SVG recreations in the Big Sur squircle style.
 - Font stack: `-apple-system, BlinkMacSystemFont, 'Inter Variable', 'Segoe UI', sans-serif`.
 - Every task ends with `git commit`. Lint gate: `npm run lint` clean at each commit. Logic tasks follow TDD (test first); pure-visual tasks verify via screenshot.
@@ -89,7 +89,7 @@ README.md
 - [ ] `npm create vite@latest . -- --template react-ts` inside empty repo dir; `git init`
 - [ ] Install: `@fontsource-variable/inter`; dev: `vitest`, `oxlint`; add scripts `test: vitest run`, `lint: oxlint src`
 - [ ] Strip template boilerplate; set `index.html` title "macOS Big Sur", favicon = Apple-ish SVG
-- [ ] Verify `npm run dev` serves :5173, `npm run build` passes; commit `chore: scaffold vite react-ts`
+- [ ] Verify `npm run dev` serves :5175, `npm run build` passes; commit `chore: scaffold vite react-ts`
 
 ### Task 1 — Assets
 - [ ] Download 4 wallpapers (512pixels.net archive links) into `public/wallpapers/`; verify each is a JPEG ≥ 500KB via `file`; any failure → retry alternate mirror, else generate matching CSS-gradient placeholder

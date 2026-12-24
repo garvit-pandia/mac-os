@@ -5,7 +5,7 @@ macOS Big Sur web simulator — single-page Vite + React 19 + TS app, plain CSS.
 ## Commands
 
 ```bash
-npm run dev                      # port 5173 — boot ~3s, then Enter (any password) unlocks
+npm run dev                      # port 5175 — boot ~3s, then Enter (any password) unlocks
 npm run typecheck                # tsc --noEmit
 npm run lint                     # oxlint src (NOT eslint)
 npm test                         # vitest run (no watch script; use `npx vitest` to watch)
@@ -35,7 +35,7 @@ npm run build && npm run preview # serve dist/
 
 ## Gotchas
 
-- Dev port must stay **5173**; workspace-level `../PORT-REGISTRY.md` reserves 8000/8001/9222/46537 for other projects.
+- Dev port is **5175** (`strictPort` in `vite.config.ts`); full table in `../PORT-REGISTRY.md` — read it + run `ss -ltnp` before binding/killing ANY port.
 - `docs/screenshots/*.png` is gitignored except 4 whitelisted files — new screenshots won't be committed unless whitelisted in `.gitignore`.
 - `public/wallpapers/*.jpg` are 4× ~4.8MB (~19MB total, 6016×6016) — keep them out of code changes and the JS bundle lean (~353kB total today).
 - tsconfig uses `verbatimModuleSyntax` + `noUnusedLocals/Parameters` + strict — type-only imports must use `import type`, and unused code fails typecheck, not just lint.

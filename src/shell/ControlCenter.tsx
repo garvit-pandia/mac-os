@@ -6,123 +6,158 @@ export interface ControlCenterProps {
   onClose: () => void
 }
 
-function CCWifiIcon({ active }: { active: boolean }) {
+/* ── Glyphs ────────────────────────────────────────────────────────────
+   Big Sur's Control Center draws connectivity glyphs as a filled accent
+   circle with a white symbol inside; everything else is a bare glyph. */
+
+function GlyphCircle({ active, children }: { active: boolean; children: React.ReactNode }) {
   return (
     <span
       aria-hidden
-      style={{
-        width: 28,
-        height: 28,
-        borderRadius: '50%',
-        background: active ? 'rgba(255,255,255,0.92)' : 'rgba(0,0,0,0.06)',
-        color: active ? '#007aff' : 'var(--text-primary)',
-        display: 'grid',
-        placeItems: 'center',
-        flexShrink: 0,
-      }}
+      className={`cc-glyph-circle${active ? ' is-on' : ''}`}
     >
-      <svg width={14} height={12} viewBox="0 0 15 12" fill="none" style={{ display: 'block' }}>
-        <circle cx={7.5} cy={9.2} r={1.2} fill="currentColor" />
-        <path d="M4.2 6.8 A4.6 4.6 0 0 1 10.8 6.8" stroke="currentColor" strokeWidth={1.15} strokeLinecap="round" />
-        <path d="M2.6 4.9 A7.1 7.1 0 0 1 12.4 4.9" stroke="currentColor" strokeWidth={1.15} strokeLinecap="round" />
-        <path d="M1 3.0 A9.2 9.2 0 0 1 14 3.0" stroke="currentColor" strokeWidth={1.1} strokeLinecap="round" opacity={0.92} />
-      </svg>
+      {children}
     </span>
   )
 }
 
-function CCBluetoothIcon({ active }: { active: boolean }) {
+function WifiGlyph() {
   return (
-    <span
-      aria-hidden
-      style={{
-        width: 28,
-        height: 28,
-        borderRadius: '50%',
-        background: active ? 'rgba(255,255,255,0.92)' : 'rgba(0,0,0,0.06)',
-        color: active ? '#007aff' : 'var(--text-primary)',
-        display: 'grid',
-        placeItems: 'center',
-        flexShrink: 0,
-      }}
-    >
-      <svg width={12} height={14} viewBox="0 0 12 14" fill="none" style={{ display: 'block' }}>
-        <path d="M6 1 L10 5.5 L6 9 L10 12.5 L6 9 L2 12.5 L6 9 L2 5.5 Z" stroke="currentColor" strokeWidth={1.15} strokeLinejoin="round" fill="none" />
-        <path d="M6 1 L6 12.5" stroke="currentColor" strokeWidth={0.9} opacity={0.9} />
-      </svg>
-    </span>
-  )
-}
-
-function CCAirDropIcon() {
-  return (
-    <span
-      aria-hidden
-      style={{
-        width: 28,
-        height: 28,
-        borderRadius: '50%',
-        background: 'rgba(0,0,0,0.06)',
-        color: 'var(--text-primary)',
-        display: 'grid',
-        placeItems: 'center',
-        flexShrink: 0,
-      }}
-    >
-      <svg width={14} height={14} viewBox="0 0 14 14" fill="none" style={{ display: 'block' }}>
-        <circle cx={7} cy={7} r={3.2} stroke="currentColor" strokeWidth={1.15} />
-        <circle cx={7} cy={7} r={1.1} fill="currentColor" />
-        <path d="M7 3.8 A3.2 3.2 0 0 0 3.8 7" stroke="currentColor" strokeWidth={1} strokeLinecap="round" opacity={0.85} />
-        <path d="M10.2 7 A3.2 3.2 0 0 0 7 3.8" stroke="currentColor" strokeWidth={1} strokeLinecap="round" opacity={0.85} />
-        <path d="M7 10.2 A3.2 3.2 0 0 0 10.2 7" stroke="currentColor" strokeWidth={1} strokeLinecap="round" opacity={0.85} />
-      </svg>
-    </span>
-  )
-}
-
-function CCFocusIcon({ active }: { active: boolean }) {
-  return (
-    <span
-      aria-hidden
-      style={{
-        width: 28,
-        height: 28,
-        borderRadius: '50%',
-        background: active ? 'rgba(255,255,255,0.92)' : 'rgba(0,0,0,0.06)',
-        color: active ? '#7d5bbe' : 'var(--text-primary)',
-        display: 'grid',
-        placeItems: 'center',
-        flexShrink: 0,
-      }}
-    >
-      <svg width={12} height={12} viewBox="0 0 12 12" fill="none" style={{ display: 'block' }}>
-        {active ? <path d="M7.5 1.2 A5.2 5.2 0 0 1 10.8 6 A5 5 0 0 1 5.5 11.1 A4.6 4.6 0 0 0 7.5 1.2Z" fill="currentColor" /> : <circle cx={6} cy={6} r={3.4} stroke="currentColor" strokeWidth={1.15} />}
-      </svg>
-    </span>
-  )
-}
-
-function BrightnessGlyph({ active }: { active?: boolean }) {
-  return (
-    <svg width={14} height={14} viewBox="0 0 14 14" fill="none" aria-hidden style={{ display: 'block', color: active ? '#fff' : 'var(--text-primary)', opacity: active ? 1 : 0.7 }}>
-      <circle cx={7} cy={7} r={2.2} stroke="currentColor" strokeWidth={1.15} />
-      <path d="M7 1.2 L7 2.6 M7 11.4 L7 12.8 M1.2 7 L2.6 7 M11.4 7 L12.8 7 M2.9 2.9 L3.9 3.9 M10.1 10.1 L11.1 11.1 M11.1 2.9 L10.1 3.9 M3.9 10.1 L2.9 11.1" stroke="currentColor" strokeWidth={1} strokeLinecap="round" />
+    <svg width={15} height={12} viewBox="0 0 15 12" fill="none" style={{ display: 'block' }}>
+      <circle cx={7.5} cy={9.3} r={1.35} fill="currentColor" />
+      <path d="M4.35 6.6 A4.55 4.55 0 0 1 10.65 6.6" stroke="currentColor" strokeWidth={1.3} strokeLinecap="round" />
+      <path d="M2.6 4.65 A7.1 7.1 0 0 1 12.4 4.65" stroke="currentColor" strokeWidth={1.3} strokeLinecap="round" />
+      <path d="M0.9 2.75 A9.5 9.5 0 0 1 14.1 2.75" stroke="currentColor" strokeWidth={1.25} strokeLinecap="round" />
     </svg>
   )
 }
 
-function VolumeGlyph({ active }: { active?: boolean }) {
+function BluetoothGlyph() {
   return (
-    <svg width={14} height={14} viewBox="0 0 14 14" fill="none" aria-hidden style={{ display: 'block', color: active ? '#fff' : 'var(--text-primary)', opacity: active ? 1 : 0.7 }}>
-      <path d="M2.5 5.2 H4.8 L8.2 2.8 V11.2 L4.8 8.8 H2.5 Z" stroke="currentColor" strokeWidth={1.1} strokeLinejoin="round" fill="currentColor" fillOpacity={0.9} />
-      <path d="M9.6 4.2 A4.6 4.6 0 0 1 9.6 9.8" stroke="currentColor" strokeWidth={1} strokeLinecap="round" fill="none" />
-      <path d="M10.9 3.1 A6.4 6.4 0 0 1 10.9 10.9" stroke="currentColor" strokeWidth={1} strokeLinecap="round" fill="none" opacity={0.75} />
+    <svg width={13} height={15} viewBox="0 0 13 15" fill="none" style={{ display: 'block' }}>
+      <path
+        d="M6.6 1.1 L10.7 5.1 L6.6 9.1 L10.7 13.9 L2.5 6.4 M6.6 1.1 L2.5 5.1 L10.7 13.9 M6.6 1.1 L6.6 14.4"
+        stroke="currentColor"
+        strokeWidth={1.3}
+        strokeLinejoin="round"
+        strokeLinecap="round"
+      />
     </svg>
   )
 }
+
+function AirDropGlyph() {
+  return (
+    <svg width={15} height={15} viewBox="0 0 15 15" fill="none" style={{ display: 'block' }}>
+      <circle cx={7.5} cy={7.5} r={2.4} fill="currentColor" />
+      <path d="M7.5 2.1 A5.4 5.4 0 0 1 12.9 7.5" stroke="currentColor" strokeWidth={1.35} strokeLinecap="round" />
+      <path d="M7.5 12.9 A5.4 5.4 0 0 1 2.1 7.5" stroke="currentColor" strokeWidth={1.35} strokeLinecap="round" />
+      <path d="M12.9 7.5 A5.4 5.4 0 0 1 7.5 12.9" stroke="currentColor" strokeWidth={1.35} strokeLinecap="round" opacity={0.75} />
+      <path d="M2.1 7.5 A5.4 5.4 0 0 1 7.5 2.1" stroke="currentColor" strokeWidth={1.35} strokeLinecap="round" opacity={0.75} />
+    </svg>
+  )
+}
+
+function MoonGlyph() {
+  return (
+    <svg width={17} height={17} viewBox="0 0 17 17" fill="none" style={{ display: 'block' }}>
+      {/* Crescent: outer circle minus an offset circle, so the moon reads solid
+          rather than as a filled disc. */}
+      <path
+        d="M11.6 1.6 A7.1 7.1 0 1 0 15.4 11.2 A5.6 5.6 0 0 1 11.6 1.6 Z"
+        fill="currentColor"
+      />
+    </svg>
+  )
+}
+
+function KeyboardBrightnessGlyph() {
+  return (
+    <svg width={17} height={12} viewBox="0 0 17 12" fill="none" style={{ display: 'block' }}>
+      <rect x={0.8} y={3.4} width={15.4} height={8} rx={1.6} stroke="currentColor" strokeWidth={1.2} />
+      <path d="M3.4 6.2 H4.6 M6.1 6.2 H7.3 M8.8 6.2 H10 M11.5 6.2 H12.7 M5 8.5 H12" stroke="currentColor" strokeWidth={1.1} strokeLinecap="round" />
+      <path d="M8.5 0.6 V1.6 M12.2 1.6 L11.5 2.5 M4.8 1.6 L5.5 2.5 M15 3.6 L14.1 4.3 M2 3.6 L2.9 4.3" stroke="currentColor" strokeWidth={1.1} strokeLinecap="round" />
+    </svg>
+  )
+}
+
+function ScreenMirroringGlyph() {
+  return (
+    <svg width={18} height={14} viewBox="0 0 18 14" fill="none" style={{ display: 'block' }}>
+      <rect x={6.4} y={0.8} width={10.8} height={7.4} rx={1.5} fill="currentColor" opacity={0.45} />
+      <rect x={1} y={4.4} width={11.6} height={7.8} rx={1.6} fill="var(--cc-tile-bg, transparent)" stroke="currentColor" strokeWidth={1.25} />
+    </svg>
+  )
+}
+
+function SunGlyph({ size = 13 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 14 14" fill="none" style={{ display: 'block' }}>
+      <circle cx={7} cy={7} r={2.35} fill="currentColor" />
+      <path d="M7 0.9 V2.4 M7 11.6 V13.1 M0.9 7 H2.4 M11.6 7 H13.1 M2.7 2.7 L3.8 3.8 M10.2 10.2 L11.3 11.3 M11.3 2.7 L10.2 3.8 M3.8 10.2 L2.7 11.3" stroke="currentColor" strokeWidth={1.15} strokeLinecap="round" />
+    </svg>
+  )
+}
+
+function SpeakerGlyph({ waves }: { waves?: boolean }) {
+  return (
+    <svg width={15} height={13} viewBox="0 0 15 13" fill="none" style={{ display: 'block' }}>
+      <path d="M2.4 4.6 H4.6 L7.9 1.9 V11.1 L4.6 8.4 H2.4 Z" fill="currentColor" />
+      {waves && (
+        <>
+          <path d="M9.4 3.5 A3.9 3.9 0 0 1 9.4 9.5" stroke="currentColor" strokeWidth={1.2} strokeLinecap="round" />
+          <path d="M11.3 2 A6.2 6.2 0 0 1 11.3 11" stroke="currentColor" strokeWidth={1.2} strokeLinecap="round" opacity={0.8} />
+        </>
+      )}
+    </svg>
+  )
+}
+
+function PlayGlyph() {
+  return (
+    <svg width={11} height={12} viewBox="0 0 11 12" fill="none" style={{ display: 'block' }}>
+      <path d="M1.6 1.2 L9.8 6 L1.6 10.8 Z" fill="currentColor" />
+    </svg>
+  )
+}
+
+function PrevGlyph() {
+  return (
+    <svg width={13} height={12} viewBox="0 0 13 12" fill="none" style={{ display: 'block' }}>
+      <path d="M11.6 1.2 L4.8 6 L11.6 10.8 Z" fill="currentColor" />
+      <path d="M3.4 1.4 V10.6" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" />
+    </svg>
+  )
+}
+
+function NextGlyph() {
+  return (
+    <svg width={13} height={12} viewBox="0 0 13 12" fill="none" style={{ display: 'block' }}>
+      <path d="M1.4 1.2 L8.2 6 L1.4 10.8 Z" fill="currentColor" />
+      <path d="M9.6 1.4 V10.6" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" />
+    </svg>
+  )
+}
+
+/* ── Panel ─────────────────────────────────────────────────────────── */
 
 export default function ControlCenter({ open, onClose }: ControlCenterProps) {
-  const { wifi, bluetooth, dnd, brightness, volume, setWifi, setBluetooth, setDnd, setBrightness, setVolume } = useSystem()
+  const {
+    wifi,
+    bluetooth,
+    dnd,
+    brightness,
+    volume,
+    keyboardBrightness,
+    screenMirroring,
+    setWifi,
+    setBluetooth,
+    setDnd,
+    setBrightness,
+    setVolume,
+    setKeyboardBrightness,
+    setScreenMirroring,
+  } = useSystem()
 
   useEffect(() => {
     if (!open) return
@@ -135,9 +170,23 @@ export default function ControlCenter({ open, onClose }: ControlCenterProps) {
 
   if (!open) return null
 
-  // slider pct for gradient
   const brightPct = `${((brightness - 20) / 80) * 100}%`
   const volPct = `${volume}%`
+  const kbdPct = `${keyboardBrightness}%`
+
+  const toggle = (on: boolean, set: (v: boolean) => void, label: string) => ({
+    role: 'switch' as const,
+    tabIndex: 0,
+    'aria-checked': on,
+    'aria-label': label,
+    onClick: () => set(!on),
+    onKeyDown: (e: React.KeyboardEvent) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault()
+        set(!on)
+      }
+    },
+  })
 
   return (
     <>
@@ -148,212 +197,145 @@ export default function ControlCenter({ open, onClose }: ControlCenterProps) {
         aria-hidden="true"
       />
       <div className="cc-panel" role="dialog" aria-label="Control Center" onMouseDown={(e) => e.stopPropagation()}>
-        {/* Row 1: Wi-Fi + Bluetooth */}
-        <div className="cc-row">
-          <div
-            className={`cc-tile${wifi ? ' active' : ''}`}
-            role="button"
-            tabIndex={0}
-            aria-pressed={wifi}
-            aria-label={`Wi-Fi ${wifi ? 'on' : 'off'}`}
-            onClick={() => setWifi(!wifi)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault()
-                setWifi(!wifi)
-              }
-            }}
-            style={{ cursor: 'pointer' }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
-              <CCWifiIcon active={wifi} />
-              <div style={{ minWidth: 0 }}>
-                <div className="cc-label">Wi-Fi</div>
-                <div style={{ fontSize: 11, opacity: wifi ? 0.92 : 0.62, fontWeight: 400, lineHeight: 1.2 }}>{wifi ? 'Home5G' : 'Off'}</div>
-              </div>
-            </div>
+        {/* Connectivity stack | Do Not Disturb + small tiles */}
+        <div className="cc-grid">
+          <div className="cc-stack">
+            <button type="button" className={`cc-row-btn${wifi ? ' is-on' : ''}`} {...toggle(wifi, setWifi, 'Wi-Fi')}>
+              <GlyphCircle active={wifi}>
+                <WifiGlyph />
+              </GlyphCircle>
+              <span className="cc-row-text">
+                <span className="cc-row-title">Wi-Fi</span>
+                <span className="cc-row-sub">{wifi ? 'Home' : 'Off'}</span>
+              </span>
+            </button>
+            <button
+              type="button"
+              className={`cc-row-btn${bluetooth ? ' is-on' : ''}`}
+              {...toggle(bluetooth, setBluetooth, 'Bluetooth')}
+            >
+              <GlyphCircle active={bluetooth}>
+                <BluetoothGlyph />
+              </GlyphCircle>
+              <span className="cc-row-text">
+                <span className="cc-row-title">Bluetooth</span>
+                <span className="cc-row-sub">{bluetooth ? 'On' : 'Off'}</span>
+              </span>
+            </button>
+            <button type="button" className="cc-row-btn" aria-label="AirDrop: Contacts Only">
+              <GlyphCircle active={false}>
+                <AirDropGlyph />
+              </GlyphCircle>
+              <span className="cc-row-text">
+                <span className="cc-row-title">AirDrop</span>
+                <span className="cc-row-sub">Contacts Only</span>
+              </span>
+            </button>
           </div>
-          <div
-            className={`cc-tile${bluetooth ? ' active' : ''}`}
-            role="button"
-            tabIndex={0}
-            aria-pressed={bluetooth}
-            aria-label={`Bluetooth ${bluetooth ? 'on' : 'off'}`}
-            onClick={() => setBluetooth(!bluetooth)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault()
-                setBluetooth(!bluetooth)
-              }
-            }}
-            style={{ cursor: 'pointer' }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
-              <CCBluetoothIcon active={bluetooth} />
-              <div style={{ minWidth: 0 }}>
-                <div className="cc-label">Bluetooth</div>
-                <div style={{ fontSize: 11, opacity: bluetooth ? 0.92 : 0.62, fontWeight: 400, lineHeight: 1.2 }}>{bluetooth ? 'On' : 'Off'}</div>
+
+          <div className="cc-grid-right">
+            <button
+              type="button"
+              className={`cc-tile cc-tile-dnd${dnd ? ' is-on' : ''}`}
+              {...toggle(dnd, setDnd, 'Do Not Disturb')}
+            >
+              <span className="cc-tile-glyph">
+                <MoonGlyph />
+              </span>
+              <span className="cc-tile-label">
+                Do Not
+                <br />
+                Disturb
+              </span>
+            </button>
+            <div className="cc-grid-right-low">
+              <button
+                type="button"
+                className={`cc-tile cc-tile-mini${screenMirroring ? ' is-on' : ''}`}
+                {...toggle(screenMirroring, setScreenMirroring, 'Screen Mirroring')}
+              >
+                <span className="cc-tile-glyph">
+                  <ScreenMirroringGlyph />
+                </span>
+                <span className="cc-tile-label">
+                  Screen
+                  <br />
+                  Mirroring
+                </span>
+              </button>
+              <div className="cc-tile cc-tile-mini cc-tile-kbd" aria-label="Keyboard brightness">
+                <span className="cc-tile-glyph">
+                  <KeyboardBrightnessGlyph />
+                </span>
+                <input
+                  className="cc-slider cc-slider-mini"
+                  type="range"
+                  min={0}
+                  max={100}
+                  value={keyboardBrightness}
+                  onChange={(e) => setKeyboardBrightness(Number(e.target.value))}
+                  aria-label="Keyboard brightness"
+                  style={{ ['--cc-slider-pct' as string]: kbdPct }}
+                />
               </div>
             </div>
           </div>
         </div>
 
-        {/* Row 2: AirDrop + Focus */}
-        <div className="cc-row">
-          <div className="cc-tile" role="button" tabIndex={0} aria-label="AirDrop" style={{ cursor: 'default' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
-              <CCAirDropIcon />
-              <div style={{ minWidth: 0 }}>
-                <div className="cc-label">AirDrop</div>
-                <div style={{ fontSize: 11, opacity: 0.58, fontWeight: 400, lineHeight: 1.2 }}>Contacts Only</div>
-              </div>
-            </div>
-          </div>
-          <div
-            className={`cc-tile${dnd ? ' active' : ''}`}
-            role="button"
-            tabIndex={0}
-            aria-pressed={dnd}
-            aria-label={`Focus ${dnd ? 'on' : 'off'}`}
-            onClick={() => setDnd(!dnd)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault()
-                setDnd(!dnd)
-              }
-            }}
-            style={{ cursor: 'pointer' }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
-              <CCFocusIcon active={dnd} />
-              <div style={{ minWidth: 0 }}>
-                <div className="cc-label">Focus</div>
-                <div style={{ fontSize: 11, opacity: dnd ? 0.92 : 0.62, fontWeight: 400, lineHeight: 1.2 }}>{dnd ? 'Do Not Disturb' : 'Off'}</div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Row 3: Display & Sound sliders — no % labels, 4px track, white thumb */}
-        <div className="cc-row">
-          <div className={`cc-tile${brightness > 20 ? ' active' : ''}`} style={{ flex: 1, gap: 10 }}>
-            <div className="cc-label" style={{ opacity: brightness > 20 ? 1 : 0.92 }}>Display</div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <BrightnessGlyph active={brightness > 20} />
-              <input
-                className="cc-slider"
-                type="range"
-                min={20}
-                max={100}
-                value={brightness}
-                onChange={(e) => setBrightness(Number(e.target.value))}
-                aria-label="Display brightness"
-                style={{ ['--cc-slider-pct' as string]: brightPct }}
-              />
-            </div>
-          </div>
-          <div className={`cc-tile${volume > 0 ? ' active' : ''}`} style={{ flex: 1, gap: 10 }}>
-            <div className="cc-label" style={{ opacity: volume > 0 ? 1 : 0.92 }}>Sound</div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <VolumeGlyph active={volume > 0} />
-              <input
-                className="cc-slider"
-                type="range"
-                min={0}
-                max={100}
-                value={volume}
-                onChange={(e) => setVolume(Number(e.target.value))}
-                aria-label="Volume"
-                style={{ ['--cc-slider-pct' as string]: volPct }}
-              />
-            </div>
-          </div>
-        </div>
-
-        {/* Now Playing — 48x48 artwork, 4px progress, no washout */}
-        <div className="cc-tile" style={{ padding: 10 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <img
-              src="/wallpapers/bigsur-day.jpg"
-              alt=""
-              className="cc-nowplaying-art"
-              width={48}
-              height={48}
-              style={{ width: 48, height: 48 }}
+        {/* Display — Big Sur keeps only the sun glyph at the left of the track. */}
+        <div className="cc-slider-module">
+          <div className="cc-slider-label">Display</div>
+          <div className="cc-slider-row">
+            <SunGlyph />
+            <input
+              className="cc-slider"
+              type="range"
+              min={20}
+              max={100}
+              value={brightness}
+              onChange={(e) => setBrightness(Number(e.target.value))}
+              aria-label="Display brightness"
+              style={{ ['--cc-slider-pct' as string]: brightPct }}
             />
-            <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
-              <div style={{ fontSize: 12, fontWeight: 600, lineHeight: 1.1, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>Not Playing</div>
-              <div style={{ fontSize: 11, opacity: 0.68, lineHeight: 1.1, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>Apple Music • No song</div>
-              <div className="cc-nowplaying-track" style={{ marginTop: 4 }}>
-                <div className="cc-nowplaying-fill" style={{ width: '0%' }} />
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 10, opacity: 0.55, marginTop: 1, fontVariantNumeric: 'tabular-nums' }}>
-                <span>0:00</span>
-                <span>-3:42</span>
-              </div>
-            </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
-              <span
-                role="button"
-                tabIndex={0}
-                aria-label="Previous"
-                style={{
-                  cursor: 'pointer',
-                  width: 26,
-                  height: 26,
-                  borderRadius: '50%',
-                  display: 'grid',
-                  placeItems: 'center',
-                  color: 'var(--text-primary)',
-                  opacity: 0.82,
-                }}
-              >
-                <svg width={12} height={12} viewBox="0 0 12 12" fill="none" aria-hidden>
-                  <path d="M8.5 2 L4.2 6 L8.5 10" stroke="currentColor" strokeWidth={1.2} strokeLinecap="round" strokeLinejoin="round" />
-                  <rect x={2} y={2} width={1.2} height={8} rx={0.6} fill="currentColor" />
-                </svg>
-              </span>
-              <span
-                role="button"
-                tabIndex={0}
-                aria-label="Play"
-                style={{
-                  cursor: 'pointer',
-                  width: 28,
-                  height: 28,
-                  borderRadius: '50%',
-                  background: 'var(--text-primary)',
-                  color: 'var(--surface-card)',
-                  display: 'grid',
-                  placeItems: 'center',
-                  boxShadow: '0 1px 4px rgba(0,0,0,0.18)',
-                }}
-              >
-                <svg width={10} height={10} viewBox="0 0 10 10" fill="none" aria-hidden style={{ marginLeft: 1 }}>
-                  <path d="M2.2 1.5 L8.2 5 L2.2 8.5 Z" fill="currentColor" />
-                </svg>
-              </span>
-              <span
-                role="button"
-                tabIndex={0}
-                aria-label="Next"
-                style={{
-                  cursor: 'pointer',
-                  width: 26,
-                  height: 26,
-                  borderRadius: '50%',
-                  display: 'grid',
-                  placeItems: 'center',
-                  color: 'var(--text-primary)',
-                  opacity: 0.82,
-                }}
-              >
-                <svg width={12} height={12} viewBox="0 0 12 12" fill="none" aria-hidden>
-                  <path d="M3.5 2 L7.8 6 L3.5 10" stroke="currentColor" strokeWidth={1.2} strokeLinecap="round" strokeLinejoin="round" />
-                  <rect x={8.8} y={2} width={1.2} height={8} rx={0.6} fill="currentColor" />
-                </svg>
-              </span>
-            </div>
+          </div>
+        </div>
+
+        {/* Sound */}
+        <div className="cc-slider-module">
+          <div className="cc-slider-label">Sound</div>
+          <div className="cc-slider-row">
+            <SpeakerGlyph />
+            <input
+              className="cc-slider"
+              type="range"
+              min={0}
+              max={100}
+              value={volume}
+              onChange={(e) => setVolume(Number(e.target.value))}
+              aria-label="Volume"
+              style={{ ['--cc-slider-pct' as string]: volPct }}
+            />
+          </div>
+        </div>
+
+        {/* Now Playing — Big Sur 11 shows this module with artwork, title,
+            artist and two bare transport glyphs. */}
+        <div className="cc-nowplaying">
+          <img src="/wallpapers/bigsur-day.jpg" alt="" className="cc-nowplaying-art" width={56} height={56} />
+          <div className="cc-nowplaying-meta">
+            <div className="cc-nowplaying-title">Not Playing</div>
+            <div className="cc-nowplaying-sub">Apple Music</div>
+          </div>
+          <div className="cc-nowplaying-controls">
+            <button type="button" className="cc-media-btn" aria-label="Previous">
+              <PrevGlyph />
+            </button>
+            <button type="button" className="cc-media-btn" aria-label="Play">
+              <PlayGlyph />
+            </button>
+            <button type="button" className="cc-media-btn" aria-label="Next">
+              <NextGlyph />
+            </button>
           </div>
         </div>
       </div>

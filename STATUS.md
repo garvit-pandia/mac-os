@@ -2,7 +2,7 @@
 
 **Last updated:** 2026-08-23 `0af247a`  
 **Head:** `0af247a feat: harden menubar + Control Center to 9.15/10 — SF Symbols, vibrancy, sliders` (prev `03e6e0e` 7/10)  
-**Workspace:** `projects2/mac-os-simulator` — dev `http://localhost:5173` (Vite 5173, `npm run dev`)  
+**Workspace:** `projects2/mac-os-simulator` — dev `http://localhost:5175` (Vite 5175, `npm run dev`)  
 **Plan:** `docs/superpowers/plans/2026-08-22-macos-big-sur-simulator.md` (19 tasks, all done)  
 **Stack:** Vite 8 · React 19 · TS 5.9 · plain CSS tokens · Vitest · Playwright · oxlint
 
@@ -65,7 +65,7 @@ Spark harsh residuals <1.5px / 0.04 alpha — ship-ready.
 
 ```bash
 npm install
-npm run dev      # http://localhost:5173 — wait 3.5s boot, Enter to unlock
+npm run dev      # http://localhost:5175 — wait 3.5s boot, Enter to unlock
 npm run build && npm run preview
 npm test         # 184 tests
 npm run typecheck && npm run lint

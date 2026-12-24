@@ -380,7 +380,6 @@ export default function MenuBar({
             }}
             style={{ width: 'auto', padding: '0 5px', gap: 6, display: 'inline-flex', alignItems: 'center' }}
           >
-            <span style={{ fontSize: 12, fontWeight: 400, fontVariantNumeric: 'tabular-nums', letterSpacing: '-0.01em' }}>87%</span>
             <BatteryIcon level={87} charging />
           </div>
           {batteryOpen && (

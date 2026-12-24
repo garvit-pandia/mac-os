@@ -18,7 +18,7 @@ Single-page **Vite + React 19 + TypeScript**, plain CSS (no Tailwind), 184 unit 
 
 ```bash
 npm install
-npm run dev        # http://localhost:5173 — ~3s boot animation, press Enter (any password) to unlock
+npm run dev        # http://localhost:5175 — ~3s boot animation, press Enter (any password) to unlock
 ```
 
 ```bash

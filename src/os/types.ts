@@ -45,9 +45,11 @@ export interface SystemState {
   dockMagnify: boolean
   brightness: number
   volume: number
+  keyboardBrightness: number
   wifi: boolean
   bluetooth: boolean
   dnd: boolean
+  screenMirroring: boolean
 }
 
 export type FSKind = 'folder' | 'file'
