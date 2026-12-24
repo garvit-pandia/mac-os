@@ -79,9 +79,11 @@ type SidebarItem = {
   disabled?: boolean
 }
 
+const INITIAL_PATH = toCanon('/Users/garvit/Desktop')
+
 const FAVORITES: SidebarItem[] = [
-  { id: 'airdrop', label: 'AirDrop', path: '/Users/garvit/Desktop', icon: '◯' },
-  { id: 'recents', label: 'Recents', path: '/Users/garvit/Desktop', icon: '🕒' },
+  { id: 'airdrop', label: 'AirDrop', path: null, icon: '◯', disabled: true },
+  { id: 'recents', label: 'Recents', path: null, icon: '🕒', disabled: true },
   { id: 'applications', label: 'Applications', path: '/Users/garvit/Applications', icon: '◧' },
   { id: 'desktop', label: 'Desktop', path: '/Users/garvit/Desktop', icon: '🖥' },
   { id: 'documents', label: 'Documents', path: '/Users/garvit/Documents', icon: '📄' },
@@ -91,6 +93,15 @@ const FAVORITES: SidebarItem[] = [
 const LOCATIONS: SidebarItem[] = [
   { id: 'macintosh-hd', label: 'Macintosh HD', path: '/Macintosh HD', icon: '💾' },
 ]
+
+// The desktop context menu dispatches "new-folder" before a closed Finder mounts.
+// Remember the request at module level so the newly opened Finder creates it.
+let pendingDesktopFolder = false
+if (typeof window !== 'undefined' && typeof document !== 'undefined') {
+  window.addEventListener('new-folder', () => {
+    if (!document.querySelector('.finder')) pendingDesktopFolder = true
+  })
+}
 
 const TAGS: { id: string; label: string; color: string }[] = [
   { id: 'red', label: 'Red', color: '#ff3b30' },
@@ -106,15 +117,26 @@ const TAGS: { id: string; label: string; color: string }[] = [
 // Icon / kind helpers
 // ---------------------------------------------------------------------------
 
+const APP_ICONS: Record<AppId, string> = {
+  finder: '/icons/finder.svg',
+  safari: '/icons/safari.svg',
+  photos: '/icons/photos.svg',
+  calendar: '/icons/calendar.svg',
+  notes: '/icons/notes.svg',
+  music: '/icons/music.svg',
+  settings: '/icons/settings.svg',
+  terminal: '/icons/terminal.svg',
+  calculator: '/icons/calculator.svg',
+  textedit: '/icons/textedit.svg',
+  about: '/icons/about.svg',
+}
+
 function iconForNode(node: FSNode): string {
-  if (node.kind === 'folder') return '/icons/finder.svg'
-  const hint = node.appHint
-  if (hint === 'photos') return '/icons/photos.svg'
-  if (hint === 'music') return '/icons/music.svg'
-  if (hint === 'terminal') return '/icons/terminal.svg'
-  if (hint === 'calculator') return '/icons/calculator.svg'
-  if (hint === 'safari') return '/icons/safari.svg'
-  if (hint === 'finder') return '/icons/finder.svg'
+  if (node.kind === 'folder') {
+    if (node.name.toLowerCase().endsWith('.app') && node.appHint) return APP_ICONS[node.appHint]
+    return '/icons/finder.svg'
+  }
+  if (node.appHint) return APP_ICONS[node.appHint]
   // fallback by extension
   const ext = node.name.split('.').pop()?.toLowerCase() ?? ''
   if (['png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp', 'avif', 'svg'].includes(ext)) return '/icons/photos.svg'
@@ -122,9 +144,27 @@ function iconForNode(node: FSNode): string {
   return '/icons/textedit.svg'
 }
 
+function appIdForFolder(node: FSNode): AppId | null {
+  if (!node.name.toLowerCase().endsWith('.app')) return null
+  if (node.appHint) return node.appHint
+  const map: Record<string, AppId> = {
+    finder: 'finder',
+    safari: 'safari',
+    photos: 'photos',
+    calendar: 'calendar',
+    notes: 'notes',
+    music: 'music',
+    settings: 'settings',
+    terminal: 'terminal',
+    calculator: 'calculator',
+    textedit: 'textedit',
+  }
+  return map[node.name.slice(0, -4).toLowerCase()] ?? null
+}
+
 function kindFor(node: FSNode): string {
   if (node.kind === 'folder') {
-    if (node.name.endsWith('.app')) return 'Application'
+    if (node.name.toLowerCase().endsWith('.app')) return 'Application'
     return 'Folder'
   }
   const ext = node.name.split('.').pop()?.toLowerCase() ?? ''
@@ -137,6 +177,10 @@ function kindFor(node: FSNode): string {
   return 'Document'
 }
 
+function itemCountLabel(count: number): string {
+  return `${count} ${count === 1 ? 'item' : 'items'}`
+}
+
 function sizeFor(node: FSNode, extraMap: Record<string, FSNode[]>): string {
   if (node.kind === 'folder') {
     const canon = toCanon(node.id)
@@ -144,7 +188,7 @@ function sizeFor(node: FSNode, extraMap: Record<string, FSNode[]>): string {
     const extraCount = extraMap[canon]?.length ?? 0
     const total = realCount + extraCount
     if (total === 0) return '--'
-    return `${total} items`
+    return itemCountLabel(total)
   }
   if (node.content != null) {
     const bytes = new Blob([node.content]).size
@@ -171,103 +215,91 @@ function appHintForFile(node: FSNode): AppId {
 
 export default function Finder({ windowId: _windowId }: FinderProps) {
   void _windowId
-  const initialPath = '/Users/garvit/Desktop'
-  const [history, setHistory] = useState<string[]>([initialPath])
+  const [history, setHistory] = useState<string[]>([INITIAL_PATH])
   const [histIdx, setHistIdx] = useState(0)
-  const currentPath = history[histIdx] ?? initialPath
+  const currentPath = history[histIdx] ?? INITIAL_PATH
+  const currentCanon = useMemo(() => toCanon(currentPath), [currentPath])
 
   const [view, setView] = useState<ViewMode>('grid')
   // extra folders overlay, persisted
   const [extraMap, setExtraMap] = usePersistedState<Record<string, FSNode[]>>('macos:finder-extra', {})
 
-  const [selected, setSelected] = useState<string | null>(null)
+  const [selectedId, setSelectedId] = useState<string | null>(null)
 
   const canGoBack = histIdx > 0
   const canGoForward = histIdx < history.length - 1
 
   const navigateTo = useCallback(
     (next: string) => {
-      const target = next.trim() || '/'
-      // avoid duplicate push if same as current
-      if (target === currentPath) return
-      setHistory((prev) => {
-        const sliced = prev.slice(0, histIdx + 1)
-        sliced.push(target)
-        return sliced
-      })
-      setHistIdx((i) => i + 1)
-      setSelected(null)
+      const target = toCanon(next.trim() || '/')
+      // avoid duplicate push if same location (including alias paths)
+      if (target === currentCanon) return
+      const nextHistory = [...history.slice(0, histIdx + 1), target]
+      setHistory(nextHistory)
+      setHistIdx(nextHistory.length - 1)
+      setSelectedId(null)
     },
-    [currentPath, histIdx],
+    [currentCanon, history, histIdx],
   )
 
   const goBack = useCallback(() => {
     if (!canGoBack) return
     setHistIdx((i) => i - 1)
-    setSelected(null)
+    setSelectedId(null)
   }, [canGoBack])
 
   const goForward = useCallback(() => {
     if (!canGoForward) return
     setHistIdx((i) => i + 1)
-    setSelected(null)
+    setSelectedId(null)
   }, [canGoForward])
 
   // Resolve current node with extra overlay, fallback to ROOT
-  const curNode: FSNode = useMemo(() => {
-    const found = getNodeWithExtra(ROOT, currentPath, extraMap)
-    if (found) return found
-    // fallback to root if missing
-    return ROOT
-  }, [currentPath, extraMap])
+  const curLookup = useMemo(() => getNodeWithExtra(ROOT, currentPath, extraMap), [currentPath, extraMap])
+  const curNode: FSNode = curLookup ?? ROOT
 
-  const curCanon = useMemo(() => toCanon(currentPath), [currentPath])
-
-  // If curCanon resolves to ROOT fallback, we should list ROOT children? curNode is ROOT then canon "/" ?
-  // Ensure listing uses correct canon for merged children: if curNode is ROOT but currentPath invalid,
-  // we show ROOT contents. Use canonical of actual node id when fallback?
-  const listCanon = useMemo(() => {
-    if (curNode === ROOT && toCanon(currentPath) !== '/') {
-      // fallback happened, we tried to find path but got ROOT erroneously? Check if original canon not found.
-      // In fallback case, curNode is ROOT, but we should list ROOT's extra for "/"
-      const found = getNodeWithExtra(ROOT, currentPath, extraMap)
-      if (!found) return '/'
-    }
-    return curCanon
-  }, [curNode, curCanon, currentPath, extraMap])
+  // If resolution fell back to ROOT, address the root's own listing and extras
+  const effectiveCanon = curLookup ? currentCanon : '/'
+  const listCanon = effectiveCanon
 
   const children: FSNode[] = useMemo(() => {
-    // If curNode is a file, list its parent instead? For now show empty and treat as file view
     if (curNode.kind === 'file') return []
     return mergedChildren(curNode, listCanon, extraMap)
   }, [curNode, listCanon, extraMap])
 
+  const selectedNode = useMemo(
+    () => (selectedId ? children.find((c) => c.id === selectedId) ?? null : null),
+    [children, selectedId],
+  )
+
   // breadcrumbs from canonical
   const crumbs = useMemo(() => {
-    const canon = toCanon(currentPath)
-    if (canon === '/') return [{ name: 'Macintosh HD', path: '/Macintosh HD' }]
-    const segs = canon.split('/').filter(Boolean)
+    if (effectiveCanon === '/') return [{ name: 'Macintosh HD', path: '/' }]
+    const segs = effectiveCanon.split('/').filter(Boolean)
     return segs.map((seg, i) => ({
       name: seg,
       path: '/' + segs.slice(0, i + 1).join('/'),
     }))
-  }, [currentPath])
+  }, [effectiveCanon])
 
   const isSidebarActive = useCallback(
     (itemPath: string | null) => {
       if (!itemPath) return false
-      const a = toCanon(currentPath)
+      const a = effectiveCanon
       const b = toCanon(itemPath)
-      return a === b || a.startsWith(b + '/')
+      if (a === b) return true
+      // Root "/" and the Macintosh HD volume root are the same place to the user
+      const isVolumeRoot = (p: string) => p === '/' || p === '/Macintosh HD'
+      return isVolumeRoot(a) && isVolumeRoot(b)
     },
-    [currentPath],
+    [effectiveCanon],
   )
 
   // Helper to create folder at explicit canonical target
   const createFolderAt = useCallback(
     (targetCanonIn: string) => {
       const canon = toCanon(targetCanonIn)
-      const node = getNodeWithExtra(ROOT, canon, extraMap) ?? getNodeAtPath(ROOT, canon) ?? ROOT
+      const node = getNodeWithExtra(ROOT, canon, extraMap)
       const targetNode = node && node.kind === 'folder' ? node : ROOT
       const targetCanon = node && node.kind === 'folder' ? canon : '/'
       const existing = mergedChildren(targetNode, targetCanon, extraMap).map((c) => c.name)
@@ -288,22 +320,22 @@ export default function Finder({ windowId: _windowId }: FinderProps) {
         copy[targetCanon] = arr
         return copy
       })
-      setSelected(name)
-      if (targetCanon !== curCanon) {
+      if (targetCanon !== currentCanon) {
         navigateTo(targetCanon)
       }
+      setSelectedId(id)
     },
-    [curCanon, extraMap, setExtraMap, navigateTo],
+    [currentCanon, extraMap, setExtraMap, navigateTo],
   )
 
   const handleNewFolder = useCallback(() => {
     // Toolbar button: create in currently viewed folder if folder, else Desktop
     if (curNode && curNode.kind === 'folder') {
-      createFolderAt(curCanon)
+      createFolderAt(currentCanon)
     } else {
       createFolderAt('/Users/garvit/Desktop')
     }
-  }, [curNode, curCanon, createFolderAt])
+  }, [curNode, currentCanon, createFolderAt])
 
   const handleNewFolderDesktop = useCallback(() => {
     // Global 'new-folder' event: always Desktop per spec
@@ -314,6 +346,10 @@ export default function Finder({ windowId: _windowId }: FinderProps) {
   useEffect(() => {
     const handler = () => handleNewFolderDesktop()
     window.addEventListener('new-folder', handler as EventListener)
+    if (pendingDesktopFolder) {
+      pendingDesktopFolder = false
+      handleNewFolderDesktop()
+    }
     return () => window.removeEventListener('new-folder', handler as EventListener)
   }, [handleNewFolderDesktop])
 
@@ -339,17 +375,25 @@ export default function Finder({ windowId: _windowId }: FinderProps) {
   }, [handleNewFolder])
 
   const onItemSingleClick = useCallback((node: FSNode) => {
-    setSelected(node.name)
+    setSelectedId(node.id)
   }, [])
 
   const onItemDoubleClick = useCallback(
     (node: FSNode) => {
       if (node.kind === 'folder') {
-        const nextPath = pathJoin(currentPath, node.name)
-        navigateTo(nextPath)
+        const appId = appIdForFolder(node)
+        if (appId) {
+          window.dispatchEvent(new CustomEvent('open-app', { detail: { appId } }))
+          return
+        }
+        navigateTo(pathJoin(currentPath, node.name))
       } else {
         const appId = appHintForFile(node)
-        window.dispatchEvent(new CustomEvent('open-app', { detail: { appId, file: node, path: pathJoin(currentPath, node.name) } }))
+        window.dispatchEvent(
+          new CustomEvent('open-app', {
+            detail: { appId, file: node, path: pathJoin(currentPath, node.name) },
+          }),
+        )
       }
     },
     [currentPath, navigateTo],
@@ -361,7 +405,7 @@ export default function Finder({ windowId: _windowId }: FinderProps) {
       const target = e.target as HTMLElement
       if (target.closest('.finder-grid-item') || target.closest('.finder-list-row') || target.closest('.finder-breadcrumbs') || target.closest('button')) return
       // if click on main background, clear selection
-      setSelected(null)
+      setSelectedId(null)
     },
     [],
   )
@@ -537,20 +581,31 @@ export default function Finder({ windowId: _windowId }: FinderProps) {
         <div className="finder-sidebar thin-scroll">
           <div className="finder-sidebar-section">Favorites</div>
           {FAVORITES.map((item) => {
-            const active = isSidebarActive(item.path)
+            const active = !item.disabled && isSidebarActive(item.path)
             return (
               <div
                 key={item.id}
                 className={`finder-sidebar-item ${active ? 'active' : ''}`}
-                onClick={() => item.path && navigateTo(item.path)}
+                onClick={() => {
+                  if (!item.disabled && item.path) navigateTo(item.path)
+                }}
                 role="button"
-                tabIndex={0}
+                tabIndex={item.disabled ? -1 : 0}
+                aria-disabled={item.disabled || undefined}
+                aria-current={active ? 'page' : undefined}
+                title={item.disabled ? `${item.label} is not available in this demo` : undefined}
                 onKeyDown={(e) => {
-                  if (e.key === 'Enter' && item.path) navigateTo(item.path)
+                  if (item.disabled || !item.path) return
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault()
+                    navigateTo(item.path)
+                  }
                 }}
                 style={{
                   background: active ? 'var(--accent)' : undefined,
                   color: active ? '#fff' : undefined,
+                  opacity: item.disabled ? 0.45 : undefined,
+                  cursor: item.disabled ? 'default' : undefined,
                 }}
               >
                 <span style={{ width: 16, textAlign: 'center', fontSize: 12, opacity: active ? 1 : 0.85 }}>{item.icon}</span>
@@ -561,16 +616,24 @@ export default function Finder({ windowId: _windowId }: FinderProps) {
 
           <div className="finder-sidebar-section">Locations</div>
           {LOCATIONS.map((item) => {
-            const active = isSidebarActive(item.path)
+            const active = !item.disabled && isSidebarActive(item.path)
             return (
               <div
                 key={item.id}
                 className={`finder-sidebar-item ${active ? 'active' : ''}`}
-                onClick={() => item.path && navigateTo(item.path)}
+                onClick={() => {
+                  if (!item.disabled && item.path) navigateTo(item.path)
+                }}
                 role="button"
-                tabIndex={0}
+                tabIndex={item.disabled ? -1 : 0}
+                aria-disabled={item.disabled || undefined}
+                aria-current={active ? 'page' : undefined}
                 onKeyDown={(e) => {
-                  if (e.key === 'Enter' && item.path) navigateTo(item.path)
+                  if (item.disabled || !item.path) return
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault()
+                    navigateTo(item.path)
+                  }
                 }}
                 style={{
                   background: active ? 'var(--accent)' : undefined,
@@ -608,7 +671,8 @@ export default function Finder({ windowId: _windowId }: FinderProps) {
         </div>
 
         {/* Main */}
-        <div className="finder-main thin-scroll" onMouseDown={onMainMouseDown} style={{ position: 'relative' }}>
+        <div className="finder-main" style={{ position: 'relative', display: 'flex', flexDirection: 'column', padding: 0, overflow: 'hidden' }}>
+          <div className="thin-scroll" onMouseDown={onMainMouseDown} style={{ flex: 1, minHeight: 0, overflow: 'auto', padding: 12 }}>
           {curNode.kind === 'file' ? (
             <div style={{ padding: 24, textAlign: 'center', color: 'var(--text-secondary)' }}>
               <img src={iconForNode(curNode)} alt="" width={64} height={64} style={{ margin: '0 auto 12px', display: 'block' }} />
@@ -617,7 +681,7 @@ export default function Finder({ windowId: _windowId }: FinderProps) {
               <button
                 onClick={() => {
                   const p = currentPath.split('/').slice(0, -1).join('/') || '/'
-                  navigateTo(p || '/Macintosh HD')
+                  navigateTo(p || '/')
                 }}
                 style={{
                   marginTop: 12,
@@ -653,7 +717,7 @@ export default function Finder({ windowId: _windowId }: FinderProps) {
           ) : view === 'grid' ? (
             <div className="finder-grid">
               {children.map((node) => {
-                const isSelected = selected === node.name
+                const isSelected = selectedId === node.id
                 return (
                   <div
                     key={node.id}
@@ -663,7 +727,13 @@ export default function Finder({ windowId: _windowId }: FinderProps) {
                     role="button"
                     tabIndex={0}
                     onKeyDown={(e) => {
-                      if (e.key === 'Enter') onItemDoubleClick(node)
+                      if (e.key === 'Enter') {
+                        e.preventDefault()
+                        onItemDoubleClick(node)
+                      } else if (e.key === ' ') {
+                        e.preventDefault()
+                        onItemSingleClick(node)
+                      }
                     }}
                     style={{
                       background: isSelected ? 'rgba(0,122,255,0.15)' : undefined,
@@ -681,10 +751,10 @@ export default function Finder({ windowId: _windowId }: FinderProps) {
                       style={{
                         fontSize: 11,
                         lineHeight: 1.2,
-                        maxWidth: 84,
+                        maxWidth: 88,
                         wordBreak: 'break-word',
                         textAlign: 'center',
-                        color: isSelected ? 'var(--text-primary)' : 'var(--text-primary)',
+                        color: isSelected ? '#fff' : 'var(--text-primary)',
                         background: isSelected ? 'var(--accent)' : 'transparent',
                         borderRadius: 4,
                         padding: isSelected ? '1px 4px' : '1px 0',
@@ -721,7 +791,7 @@ export default function Finder({ windowId: _windowId }: FinderProps) {
               </div>
               <div style={{ display: 'flex', flexDirection: 'column' }}>
                 {children.map((node) => {
-                  const isSelected = selected === node.name
+                  const isSelected = selectedId === node.id
                   return (
                     <div
                       key={node.id}
@@ -731,7 +801,13 @@ export default function Finder({ windowId: _windowId }: FinderProps) {
                       role="button"
                       tabIndex={0}
                       onKeyDown={(e) => {
-                        if (e.key === 'Enter') onItemDoubleClick(node)
+                        if (e.key === 'Enter') {
+                          e.preventDefault()
+                          onItemDoubleClick(node)
+                        } else if (e.key === ' ') {
+                          e.preventDefault()
+                          onItemSingleClick(node)
+                        }
                       }}
                       style={{
                         display: 'grid',
@@ -766,13 +842,12 @@ export default function Finder({ windowId: _windowId }: FinderProps) {
             </div>
           )}
 
+          </div>
+
           {/* status bar */}
           <div
             style={{
-              position: 'absolute',
-              bottom: 0,
-              left: 0,
-              right: 0,
+              flexShrink: 0,
               height: 22,
               borderTop: '0.5px solid var(--border-subtle)',
               background: 'var(--surface-titlebar)',
@@ -784,20 +859,24 @@ export default function Finder({ windowId: _windowId }: FinderProps) {
               gap: 8,
             }}
           >
-            <span>{children.length} items</span>
-            {selected && <span style={{ opacity: 0.7 }}>• {selected} selected</span>}
-            <span style={{ marginLeft: 'auto', opacity: 0.6 }}>{curCanon}</span>
+            <span>{itemCountLabel(children.length)}</span>
+            {selectedNode && <span style={{ opacity: 0.7 }}>• {selectedNode.name} selected</span>}
+            <span style={{ marginLeft: 'auto', opacity: 0.6, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              {effectiveCanon === '/' ? '/Macintosh HD' : effectiveCanon}
+            </span>
           </div>
         </div>
       </div>
 
       {/* extra inline styles for list selected hover etc. */}
       <style>{`
-        .finder-grid-item:hover { background: rgba(0,0,0,0.06); }
-        [data-theme='dark'] .finder-grid-item:hover { background: rgba(255,255,255,0.07); }
-        .finder-list-row:hover { background: rgba(0,0,0,0.06); }
-        [data-theme='dark'] .finder-list-row:hover { background: rgba(255,255,255,0.08); }
-        .finder-list-row.selected:hover, .finder-grid-item.selected:hover { filter: brightness(1.02); }
+        @media (hover: hover) and (pointer: fine) {
+          .finder-grid-item:hover { background: rgba(0,0,0,0.06); }
+          [data-theme='dark'] .finder-grid-item:hover { background: rgba(255,255,255,0.07); }
+          .finder-list-row:hover { background: rgba(0,0,0,0.06); }
+          [data-theme='dark'] .finder-list-row:hover { background: rgba(255,255,255,0.08); }
+          .finder-list-row.selected:hover, .finder-grid-item.selected:hover { filter: brightness(1.02); }
+        }
       `}</style>
     </div>
   )

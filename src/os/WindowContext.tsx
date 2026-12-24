@@ -5,7 +5,7 @@ import { APP_REGISTRY } from './apps'
 
 type Ctx = WindowManagerState & {
   dispatch: React.Dispatch<import('./windowReducer').WindowAction>
-  openApp: (appId: AppId, title?: string, rect?: Rect) => string
+  openApp: (appId: AppId, title?: string, rect?: Rect, file?: { path: string; content?: string }) => string
   closeWindow: (id: string) => void
   focusWindow: (id: string) => void
   zIndexOf: (id: string) => number
@@ -21,14 +21,14 @@ export function WindowProvider({ children }: { children: ReactNode }) {
       const idx = state.order.indexOf(id)
       return idx === -1 ? 1 : 10 + idx
     }
-    const openApp = (appId: AppId, title?: string, rect?: Rect) => {
+    const openApp = (appId: AppId, title?: string, rect?: Rect, file?: { path: string; content?: string }) => {
       const id = `win-${state.nextId}`
       const entry = APP_REGISTRY[appId]
       const resolvedTitle = title ?? entry?.name ?? appId[0].toUpperCase() + appId.slice(1)
       const resolvedRect = rect ?? entry?.defaultRect
       const minW = entry?.minSize.w
       const minH = entry?.minSize.h
-      dispatch({ type: 'OPEN', appId, title: resolvedTitle, rect: resolvedRect, minW, minH })
+      dispatch({ type: 'OPEN', appId, title: resolvedTitle, rect: resolvedRect, minW, minH, file })
       return id
     }
     const closeWindow = (id: string) => dispatch({ type: 'CLOSE', id })

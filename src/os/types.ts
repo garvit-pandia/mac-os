@@ -35,6 +35,7 @@ export interface WindowState {
   minimized: boolean
   maximized: boolean
   prev?: Rect
+  initialFile?: { path: string; content?: string }
 }
 
 export interface SystemState {

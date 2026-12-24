@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { usePersistedState } from '../hooks/usePersistedState'
 
 type TextDoc = {
@@ -10,8 +11,16 @@ const defaultDoc: TextDoc = {
   content: 'Hello from TextEdit\n\nThis is a simple text document.',
 }
 
-export default function TextEditApp() {
-  const [doc, setDoc] = usePersistedState<TextDoc>('macos:textedit', defaultDoc)
+export default function TextEditApp({ initialFile }: { initialFile?: { path: string; content?: string } }) {
+  const initialDoc: TextDoc = initialFile
+    ? { path: initialFile.path, content: initialFile.content ?? '' }
+    : defaultDoc
+  const [doc, setDoc] = usePersistedState<TextDoc>('macos:textedit', initialDoc)
+
+  useEffect(() => {
+    if (!initialFile) return
+    setDoc({ path: initialFile.path, content: initialFile.content ?? '' })
+  }, [initialFile, setDoc])
 
   const filename = doc.path.split('/').pop() ?? 'Untitled.txt'
 

@@ -14,6 +14,7 @@ body,
 
 html {
   background: #000;
+  -webkit-tap-highlight-color: transparent;
 }
 
 body {
@@ -56,6 +57,11 @@ img {
   background: var(--glass-light);
   backdrop-filter: var(--blur-chrome);
   -webkit-backdrop-filter: var(--blur-chrome);
+}
+
+/* Pointer taps shouldn't leave focus rings; keyboard nav still gets :focus-visible */
+:focus:not(:focus-visible) {
+  outline: none;
 }
 
 /* Focus ring for keyboard nav */

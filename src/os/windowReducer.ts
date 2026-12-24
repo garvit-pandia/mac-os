@@ -8,7 +8,7 @@ export interface WindowManagerState {
 }
 
 export type WindowAction =
-  | { type: 'OPEN'; appId: AppId; title: string; rect?: Rect; minW?: number; minH?: number }
+  | { type: 'OPEN'; appId: AppId; title: string; rect?: Rect; minW?: number; minH?: number; file?: { path: string; content?: string } }
   | { type: 'CLOSE'; id: string }
   | { type: 'FOCUS'; id: string }
   | { type: 'MINIMIZE'; id: string }
@@ -69,6 +69,7 @@ export function windowReducer(state: WindowManagerState, action: WindowAction): 
         minimized: false,
         maximized: false,
         prev: undefined,
+        initialFile: action.file,
       }
       return {
         windows: [...state.windows, win],

@@ -95,7 +95,7 @@ export default function Dock({ onOpenApp, onOpenLaunchpad }: DockProps) {
   // Close context menu on outside click / Esc
   useEffect(() => {
     if (!contextMenu) return
-    const onDown = (e: MouseEvent) => {
+    const onDown = (e: PointerEvent) => {
       const t = e.target as HTMLElement
       if (t.closest('[data-dock-context-menu]')) return
       setContextMenu(null)
@@ -103,10 +103,10 @@ export default function Dock({ onOpenApp, onOpenLaunchpad }: DockProps) {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setContextMenu(null)
     }
-    document.addEventListener('mousedown', onDown)
+    document.addEventListener('pointerdown', onDown)
     document.addEventListener('keydown', onKey)
     return () => {
-      document.removeEventListener('mousedown', onDown)
+      document.removeEventListener('pointerdown', onDown)
       document.removeEventListener('keydown', onKey)
     }
   }, [contextMenu])
@@ -407,7 +407,7 @@ export default function Dock({ onOpenApp, onOpenLaunchpad }: DockProps) {
         <div
           data-dock-context-menu
           role="menu"
-          onMouseDown={(e) => e.stopPropagation()}
+          onPointerDown={(e) => e.stopPropagation()}
           style={{
             position: 'fixed',
             left: Math.min(contextMenu.x, (typeof window !== 'undefined' ? window.innerWidth : 1280) - 180),
@@ -431,8 +431,12 @@ export default function Dock({ onOpenApp, onOpenLaunchpad }: DockProps) {
             role="menuitem"
             onClick={() => handleOpenFromMenu(contextMenu.appId)}
             style={{ padding: '4px 10px', borderRadius: 4, cursor: 'pointer' }}
-            onMouseEnter={(e) => ((e.currentTarget as HTMLDivElement).style.background = 'var(--accent)')}
-            onMouseLeave={(e) => ((e.currentTarget as HTMLDivElement).style.background = 'transparent')}
+            onPointerEnter={(e) => {
+              if (e.pointerType === 'mouse') (e.currentTarget as HTMLDivElement).style.background = 'var(--accent)'
+            }}
+            onPointerLeave={(e) => {
+              if (e.pointerType === 'mouse') (e.currentTarget as HTMLDivElement).style.background = 'transparent'
+            }}
           >
             Open
           </div>
@@ -441,11 +445,13 @@ export default function Dock({ onOpenApp, onOpenLaunchpad }: DockProps) {
               role="menuitem"
               onClick={() => handleQuit(contextMenu.appId)}
               style={{ padding: '4px 10px', borderRadius: 4, cursor: 'pointer' }}
-              onMouseEnter={(e) => {
+              onPointerEnter={(e) => {
+                if (e.pointerType !== 'mouse') return
                 ;(e.currentTarget as HTMLDivElement).style.background = 'var(--accent)'
                 ;(e.currentTarget as HTMLDivElement).style.color = '#fff'
               }}
-              onMouseLeave={(e) => {
+              onPointerLeave={(e) => {
+                if (e.pointerType !== 'mouse') return
                 ;(e.currentTarget as HTMLDivElement).style.background = 'transparent'
                 ;(e.currentTarget as HTMLDivElement).style.color = 'inherit'
               }}

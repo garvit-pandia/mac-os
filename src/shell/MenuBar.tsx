@@ -123,7 +123,7 @@ export default function MenuBar({
 
   // outside click / Escape handling
   useEffect(() => {
-    const onDown = (e: MouseEvent) => {
+    const onDown = (e: PointerEvent) => {
       const t = e.target as HTMLElement
       if (barRef.current && barRef.current.contains(t)) return
       // also check if click inside any dropdown
@@ -133,10 +133,10 @@ export default function MenuBar({
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') closeAll()
     }
-    document.addEventListener('mousedown', onDown)
+    document.addEventListener('pointerdown', onDown)
     document.addEventListener('keydown', onKey)
     return () => {
-      document.removeEventListener('mousedown', onDown)
+      document.removeEventListener('pointerdown', onDown)
       document.removeEventListener('keydown', onKey)
     }
   }, [])

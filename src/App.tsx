@@ -40,7 +40,15 @@ function AboutThisMac() {
   )
 }
 
-function AppContent({ appId, windowId }: { appId: AppId; windowId: string }) {
+function AppContent({
+  appId,
+  windowId,
+  file,
+}: {
+  appId: AppId
+  windowId: string
+  file?: { path: string; content?: string }
+}) {
   switch (appId) {
     case 'finder':
       return <Finder windowId={windowId} />
@@ -51,7 +59,7 @@ function AppContent({ appId, windowId }: { appId: AppId; windowId: string }) {
     case 'notes':
       return <NotesApp />
     case 'textedit':
-      return <TextEditApp />
+      return <TextEditApp initialFile={file} />
     case 'photos':
       return <PhotosApp windowId={windowId} />
     case 'music':
@@ -124,15 +132,28 @@ function DesktopShell({
     return () => window.removeEventListener('open-launchpad', h as EventListener)
   }, [])
 
-  const onDesktopMouseDown = useCallback(() => {
+  const onDesktopPointerDown = useCallback((e: React.PointerEvent) => {
     if (ccOpen || ncOpen) {
       setCcOpen(false)
       setNcOpen(false)
+    }
+    // Tapping bare wallpaper should clear any control that kept focus after a tap
+    // (Safari/iOS leaves focus on the last tapped control when tapping non-focusable areas).
+    const target = e.target as HTMLElement
+    const onWallpaper =
+      target === e.currentTarget ||
+      target.classList.contains('desktop-stage') ||
+      target.classList.contains('desktop-wallpaper')
+    if (onWallpaper) {
+      const active = document.activeElement
+      if (active instanceof HTMLElement && active !== document.body) active.blur()
     }
   }, [ccOpen, ncOpen])
 
   const onDesktopContextMenu = useCallback((e: React.MouseEvent) => {
     e.preventDefault()
+    // Right-clicking inside an app window belongs to that window, not the desktop.
+    if ((e.target as HTMLElement).closest('.window')) return
     setContextMenu({ x: e.clientX, y: e.clientY })
   }, [])
 
@@ -149,7 +170,7 @@ function DesktopShell({
   )
 
   return (
-    <div className="desktop-root" onMouseDown={onDesktopMouseDown} onContextMenu={onDesktopContextMenu}>
+    <div className="desktop-root" onPointerDown={onDesktopPointerDown} onContextMenu={onDesktopContextMenu}>
       <div className="desktop-wallpaper" style={{ backgroundImage: `url(${WALLPAPER_SRC[wallpaper]})` }} />
       <div
         aria-hidden
@@ -194,7 +215,7 @@ function DesktopShell({
           const zIndex = 10 + order.indexOf(win.id)
           return (
             <WindowFrame key={win.id} win={win} isFocused={isFocused} zIndex={zIndex}>
-              <AppContent appId={win.appId} windowId={win.id} />
+              <AppContent appId={win.appId} windowId={win.id} file={win.initialFile} />
             </WindowFrame>
           )
         })}
@@ -205,19 +226,19 @@ function DesktopShell({
       <Spotlight open={spotlightOpen} onClose={() => setSpotlightOpen(false)} onOpenApp={handleSpotlightOpenApp} />
 
       {launchpadOpen && (
-        <div className="launchpad" onMouseDown={() => setLaunchpadOpen(false)} role="dialog" aria-label="Launchpad">
+        <div className="launchpad" onPointerDown={() => setLaunchpadOpen(false)} role="dialog" aria-label="Launchpad">
           <input
             className="launchpad-search"
             placeholder="Search"
             autoFocus
-            onMouseDown={(e) => e.stopPropagation()}
+            onPointerDown={(e) => e.stopPropagation()}
             onChange={(e) => {
               const q = e.target.value.toLowerCase()
               // filter client-side: hide non-matching via CSS? For now just allow typing, visual filter not required
               void q
             }}
           />
-          <div className="launchpad-grid" onMouseDown={(e) => e.stopPropagation()}>
+          <div className="launchpad-grid" onPointerDown={(e) => e.stopPropagation()}>
             {(Object.keys(APP_REGISTRY) as AppId[]).map((id) => (
               <div
                 key={id}
@@ -237,9 +258,9 @@ function DesktopShell({
       )}
 
       {missionOpen && (
-        <div className="mission-control" onMouseDown={() => setMissionOpen(false)} role="dialog" aria-label="Mission Control">
+        <div className="mission-control" onPointerDown={() => setMissionOpen(false)} role="dialog" aria-label="Mission Control">
           <div className="mission-title">Mission Control — {windows.length} windows • Press Esc to close</div>
-          <div className="mission-grid" onMouseDown={(e) => e.stopPropagation()}>
+          <div className="mission-grid" onPointerDown={(e) => e.stopPropagation()}>
             {windows.length === 0 ? (
               <div style={{ color: '#fff', opacity: 0.7, fontSize: 13 }}>No open windows</div>
             ) : (
@@ -278,7 +299,7 @@ function DesktopShell({
           className="menubar-dropdown"
           style={{ top: contextMenu.y, left: contextMenu.x, zIndex: 7000 }}
           role="menu"
-          onMouseDown={(e) => e.stopPropagation()}
+          onPointerDown={(e) => e.stopPropagation()}
         >
           <div
             className="menubar-dropdown-item"
@@ -313,7 +334,7 @@ function DesktopShell({
           </div>
         </div>
       )}
-      {contextMenu && <div className="overlay-backdrop" style={{ zIndex: 6999, background: 'transparent' }} onMouseDown={() => setContextMenu(null)} />}
+      {contextMenu && <div className="overlay-backdrop" style={{ zIndex: 6999, background: 'transparent' }} onPointerDown={() => setContextMenu(null)} />}
     </div>
   )
 }
@@ -337,10 +358,17 @@ function WindowEventBridge() {
   const { dispatch, openApp, windows } = useWindows()
   useEffect(() => {
     const onOpen = (e: Event) => {
-      const ce = e as CustomEvent<{ appId: AppId; title?: string }>
-      const { appId, title } = ce.detail
+      const ce = e as CustomEvent<{
+        appId: AppId
+        title?: string
+        file?: { name?: string; content?: string }
+        path?: string
+      }>
+      const { appId, title, file } = ce.detail
       const entry = APP_REGISTRY[appId]
-      openApp(appId, title ?? entry?.name ?? appId)
+      const initialFile = file && ce.detail.path ? { path: ce.detail.path, content: file.content } : undefined
+      const resolvedTitle = title ?? (appId === 'textedit' && file?.name ? file.name : entry?.name ?? appId)
+      openApp(appId, resolvedTitle, undefined, initialFile)
     }
     const onFocus = (e: Event) => {
       const ce = e as CustomEvent<{ id: string }>
