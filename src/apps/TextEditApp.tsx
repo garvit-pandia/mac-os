@@ -22,7 +22,7 @@ export default function TextEditApp({ initialFile }: { initialFile?: { path: str
     setDoc({ path: initialFile.path, content: initialFile.content ?? '' })
   }, [initialFile, setDoc])
 
-  const filename = doc.path.split('/').pop() ?? 'Untitled.txt'
+  const filename = doc.path.split('/').pop() || 'Untitled.txt'
 
   return (
     <div style={{ height: '100%', display: 'flex', flexDirection: 'column', background: 'var(--surface-card)' }}>

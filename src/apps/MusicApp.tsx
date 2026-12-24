@@ -53,15 +53,7 @@ export default function MusicApp({ windowId: _windowId }: MusicAppProps) {
       return
     }
     intervalRef.current = window.setInterval(() => {
-      setProgress((prev) => {
-        const next = prev + 0.6
-        if (next >= 100) {
-          // advance track
-          setCurrent((i) => (i + 1) % TRACKS.length)
-          return 0
-        }
-        return next
-      })
+      setProgress((prev) => Math.min(100, prev + 0.6))
     }, 380)
     return () => {
       if (intervalRef.current !== null) {
@@ -70,6 +62,13 @@ export default function MusicApp({ windowId: _windowId }: MusicAppProps) {
       }
     }
   }, [playing])
+
+  // Advance track once playback reaches the end
+  useEffect(() => {
+    if (!playing || progress < 100) return
+    setCurrent((i) => (i + 1) % TRACKS.length)
+    setProgress(0)
+  }, [playing, progress])
 
   // Reset progress when track changes manually (already done in goNext/goPrev, also handle direct row click)
   const selectTrack = useCallback(

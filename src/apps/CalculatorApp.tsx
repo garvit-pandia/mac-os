@@ -57,6 +57,7 @@ export default function CalculatorApp() {
   // keyboard handling: digits, + - * / % Enter = Backspace Escape (AC)
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
+      if (!rootRef.current?.closest('.window.is-focused')) return
       const target = e.target as HTMLElement | null
       // don't hijack when typing in text inputs outside calculator
       if (
@@ -97,37 +98,11 @@ export default function CalculatorApp() {
     return () => window.removeEventListener('keydown', handler)
   }, [press])
 
-  const onKeyDown = useCallback(
-    (e: React.KeyboardEvent) => {
-      let key: string | null = null
-      const k = e.key
-      if (/^[0-9]$/.test(k)) key = k
-      else if (k === '.' || k === ',') key = '.'
-      else if (k === '+') key = '+'
-      else if (k === '-') key = '−'
-      else if (k === '*') key = '×'
-      else if (k.toLowerCase() === 'x') key = '×'
-      else if (k === '/') {
-        e.preventDefault()
-        key = '÷'
-      } else if (k === '%') key = '%'
-      else if (k === 'Enter' || k === '=') key = '='
-      else if (k === 'Backspace') key = '⌫'
-      else if (k === 'Escape') key = 'AC'
-      if (key !== null) {
-        e.preventDefault()
-        press(key)
-      }
-    },
-    [press],
-  )
-
   return (
     <div
       ref={rootRef}
       className="calc"
       tabIndex={0}
-      onKeyDown={onKeyDown}
       role="application"
       aria-label="Calculator"
       style={{ outline: 'none' }}

@@ -60,12 +60,21 @@ const ORDERED_IDS: AppId[] = [
   'about',
 ]
 
-function rectForIndex(index: number): Rect {
+const APP_DEFAULT_SIZES: Partial<Record<AppId, { w: number; h: number }>> = {
+  calculator: { w: 300, h: 430 },
+  settings: { w: 720, h: 520 },
+  about: { w: 380, h: 260 },
+  terminal: { w: 640, h: 400 },
+  safari: { w: 880, h: 560 },
+}
+
+function rectForIndex(index: number, id: AppId): Rect {
+  const size = APP_DEFAULT_SIZES[id]
   return {
     x: BASE_RECT.x + CASCADE * index,
     y: BASE_RECT.y + CASCADE * index,
-    w: BASE_RECT.w,
-    h: BASE_RECT.h,
+    w: size?.w ?? BASE_RECT.w,
+    h: size?.h ?? BASE_RECT.h,
   }
 }
 
@@ -75,7 +84,7 @@ export const APP_REGISTRY: Record<AppId, AppDef> = ORDERED_IDS.reduce(
       id,
       name: APP_NAMES[id],
       icon: APP_ICONS[id],
-      defaultRect: rectForIndex(index),
+      defaultRect: rectForIndex(index, id),
       minSize: MIN_SIZES[id],
     }
     return acc

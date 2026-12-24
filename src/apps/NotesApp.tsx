@@ -43,7 +43,7 @@ export default function NotesApp() {
   // Ensure selectedId is valid when notes change or folder changes
   const filtered = useMemo(() => notes.filter((n) => n.folder === selectedFolder), [notes, selectedFolder])
 
-  const selectedNote = useMemo(() => notes.find((n) => n.id === selectedId) ?? null, [notes, selectedId])
+  const selectedNote = useMemo(() => filtered.find((n) => n.id === selectedId) ?? null, [filtered, selectedId])
 
   // If selected note not in current folder, auto-select first in folder
   useEffect(() => {
@@ -54,14 +54,13 @@ export default function NotesApp() {
     }
   }, [filtered, selectedId])
 
-  // Fallback if selectedId not found at all (e.g., after delete)
+  // Fallback if selectedId not found in the current folder (e.g., after delete)
   useEffect(() => {
-    if (!selectedNote && notes.length > 0) {
-      // Prefer first in current folder, else first overall
-      const fallback = filtered[0] ?? notes[0]
+    if (!selectedNote && filtered.length > 0) {
+      const fallback = filtered[0]
       if (fallback) setSelectedId(fallback.id)
     }
-  }, [selectedNote, notes, filtered])
+  }, [selectedNote, filtered])
 
   const handleSelect = (id: string) => {
     setSelectedId(id)

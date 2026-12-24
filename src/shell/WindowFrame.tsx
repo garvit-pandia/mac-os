@@ -12,8 +12,22 @@ export interface WindowFrameProps {
 
 type ResizeDir = 'n' | 's' | 'e' | 'w' | 'ne' | 'nw' | 'se' | 'sw'
 
+function topVisibleWindow(windows: WindowState[], order: string[], excludeId: string): WindowState | null {
+  let best: WindowState | null = null
+  let bestIdx = -1
+  for (const w of windows) {
+    if (w.id === excludeId || w.minimized) continue
+    const idx = order.indexOf(w.id)
+    if (idx > bestIdx) {
+      best = w
+      bestIdx = idx
+    }
+  }
+  return best
+}
+
 export function WindowFrame({ win, isFocused, zIndex, children }: WindowFrameProps) {
-  const { dispatch } = useWindows()
+  const { dispatch, windows, order } = useWindows()
 
   const dragRaf = useRef<number>(0)
   const pendingDrag = useRef<{ x: number; y: number } | null>(null)
@@ -31,16 +45,20 @@ export function WindowFrame({ win, isFocused, zIndex, children }: WindowFramePro
     (e: React.MouseEvent) => {
       e.stopPropagation()
       dispatch({ type: 'CLOSE', id: win.id })
+      const next = topVisibleWindow(windows, order, win.id)
+      if (next) dispatch({ type: 'FOCUS', id: next.id })
     },
-    [dispatch, win.id],
+    [dispatch, win.id, windows, order],
   )
 
   const handleMinimize = useCallback(
     (e: React.MouseEvent) => {
       e.stopPropagation()
       dispatch({ type: 'MINIMIZE', id: win.id })
+      const next = topVisibleWindow(windows, order, win.id)
+      if (next) dispatch({ type: 'FOCUS', id: next.id })
     },
-    [dispatch, win.id],
+    [dispatch, win.id, windows, order],
   )
 
   const handleZoom = useCallback(

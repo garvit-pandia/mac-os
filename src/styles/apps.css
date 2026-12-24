@@ -19,6 +19,78 @@
   background: var(--surface-titlebar);
   border-bottom: 0.5px solid var(--border-subtle);
 }
+.finder-nav-btn {
+  width: 26px;
+  height: 22px;
+  border-radius: 6px;
+  border: 0.5px solid var(--border-subtle);
+  background: var(--surface-card);
+  color: var(--text-primary);
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  font-size: 14px;
+  line-height: 1;
+  padding: 0;
+}
+.finder-nav-btn:disabled {
+  background: transparent;
+  opacity: 0.42;
+  cursor: default;
+}
+.finder-view-toggle {
+  display: flex;
+  border: 0.5px solid var(--border-subtle);
+  border-radius: 6px;
+  overflow: hidden;
+  background: var(--surface-card);
+}
+.finder-view-btn {
+  width: 28px;
+  height: 22px;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  padding: 0;
+}
+.finder-view-btn[aria-pressed='true'] {
+  background: var(--accent);
+  color: #fff;
+}
+.finder-toolbar-btn {
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 6px;
+  border: 0.5px solid var(--border-subtle);
+  background: var(--surface-card);
+  color: var(--text-primary);
+  cursor: pointer;
+  font-size: 11px;
+  white-space: nowrap;
+}
+.finder-crumb {
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  padding: 2px 4px;
+  border-radius: 4px;
+  font-size: 11px;
+  color: var(--text-secondary);
+  max-width: 120px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.finder-crumb.current {
+  color: var(--text-primary);
+  font-weight: 600;
+  cursor: default;
+}
 .finder-body {
   flex: 1;
   display: flex;
@@ -47,10 +119,17 @@
   align-items: center;
   gap: 8px;
   font-size: 12px;
+  color: var(--text-primary);
 }
 .finder-sidebar-item.active {
   background: var(--accent);
   color: #fff;
+}
+.finder-sidebar-item[aria-disabled='true'] {
+  cursor: default;
+}
+.finder-sidebar-tag {
+  opacity: 0.55;
 }
 .finder-main {
   flex: 1;
@@ -71,20 +150,94 @@
   gap: 6px;
   padding: 6px 4px;
   border-radius: 6px;
+  border: 0.5px solid transparent;
   cursor: pointer;
   text-align: center;
 }
 .finder-grid-item.selected {
-  background: rgba(0, 122, 255, 0.15);
+  background: var(--accent-soft);
+  border-color: var(--accent-press);
 }
 .finder-grid-item img {
   width: 48px;
   height: 48px;
   object-fit: contain;
 }
+.finder-list-row {
+  display: grid;
+  grid-template-columns: 1fr 90px 120px;
+  gap: 8px;
+  padding: 4px 8px;
+  align-items: center;
+  cursor: pointer;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text-primary);
+}
+.finder-list-row.selected {
+  background: var(--accent);
+  color: #fff;
+}
+.finder-list-sort {
+  border: none;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  padding: 0 2px;
+  border-radius: 3px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  text-align: left;
+}
+.finder-list-sort.size {
+  justify-content: flex-end;
+}
+.finder-list-sort.active {
+  color: var(--text-primary);
+}
+.finder-list-sort-arrow {
+  font-size: 8px;
+  line-height: 1;
+  width: 8px;
+  display: inline-block;
+  opacity: 0.75;
+  flex-shrink: 0;
+}
 .finder-breadcrumbs {
   font-size: 11px;
   color: var(--text-secondary);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .finder-nav-btn:hover:not(:disabled),
+  .finder-view-btn:hover:not([aria-pressed='true']),
+  .finder-toolbar-btn:hover {
+    background: var(--surface-row-hover);
+  }
+  .finder-crumb:hover:not(.current) {
+    background: var(--surface-row-hover);
+    color: var(--text-primary);
+  }
+  .finder-sidebar-item:hover:not(.active):not([aria-disabled='true']) {
+    background: var(--surface-row-hover);
+  }
+  .finder-grid-item:hover:not(.selected) {
+    background: var(--surface-row-hover);
+  }
+  .finder-list-row:hover:not(.selected) {
+    background: var(--surface-row-hover);
+  }
+  .finder-list-sort:hover {
+    background: var(--surface-row-hover);
+    color: var(--text-primary);
+  }
+  .finder-list-row.selected:hover,
+  .finder-grid-item.selected:hover {
+    filter: brightness(1.04);
+  }
 }
 
 /* Terminal */

@@ -191,19 +191,7 @@ export default function Spotlight({ open, onClose, onOpenApp }: SpotlightProps) 
       return
     }
     if (hit.kind === 'file') {
-      const target: AppId = hit.appId ?? 'finder'
-      // Prefer onOpenApp, fallback to custom event for path-aware handlers
-      try {
-        onOpenApp(target)
-      } catch {
-        window.dispatchEvent(new CustomEvent('open-app', { detail: { appId: target } }))
-      }
-      // Also dispatch open-app with file id for Finder-aware listeners
-      try {
-        window.dispatchEvent(new CustomEvent('open-app', { detail: { appId: target, fileId: hit.id } }))
-      } catch {
-        // ignore
-      }
+      onOpenApp(hit.appId ?? 'finder')
       onClose()
       return
     }

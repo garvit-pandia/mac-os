@@ -1,10 +1,26 @@
-import { useEffect } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useSystem } from '../os/SystemContext'
 
 export interface ControlCenterProps {
   open: boolean
   onClose: () => void
 }
+
+type AirDropMode = 'Contacts Only' | 'Everyone' | 'Off'
+
+const AIRDROP_MODES: AirDropMode[] = ['Contacts Only', 'Everyone', 'Off']
+
+type Track = {
+  title: string
+  artist: string
+  art: string
+}
+
+const TRACKS: Track[] = [
+  { title: 'Big Sur Morning', artist: 'Roadtrip Radio', art: '/wallpapers/bigsur-day.jpg' },
+  { title: 'Golden Gate', artist: 'Coastline', art: '/wallpapers/bigsur-color-day.jpg' },
+  { title: 'Night Drive', artist: 'Moonlight Mix', art: '/wallpapers/bigsur-night.jpg' },
+]
 
 /* ── Glyphs ────────────────────────────────────────────────────────────
    Big Sur's Control Center draws connectivity glyphs as a filled accent
@@ -121,6 +137,15 @@ function PlayGlyph() {
   )
 }
 
+function PauseGlyph() {
+  return (
+    <svg width={11} height={12} viewBox="0 0 11 12" fill="none" style={{ display: 'block' }}>
+      <rect x={2} y={1.2} width={2.4} height={9.6} rx={0.8} fill="currentColor" />
+      <rect x={6.6} y={1.2} width={2.4} height={9.6} rx={0.8} fill="currentColor" />
+    </svg>
+  )
+}
+
 function PrevGlyph() {
   return (
     <svg width={13} height={12} viewBox="0 0 13 12" fill="none" style={{ display: 'block' }}>
@@ -159,14 +184,38 @@ export default function ControlCenter({ open, onClose }: ControlCenterProps) {
     setScreenMirroring,
   } = useSystem()
 
+  const [airdropMode, setAirdropMode] = useState<AirDropMode>('Contacts Only')
+  const [trackIndex, setTrackIndex] = useState(0)
+  const [mediaStarted, setMediaStarted] = useState(false)
+  const [playing, setPlaying] = useState(false)
+  const onCloseRef = useRef(onClose)
+
+  useEffect(() => {
+    onCloseRef.current = onClose
+  }, [onClose])
+
   useEffect(() => {
     if (!open) return
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose()
+      if (e.key === 'Escape') onCloseRef.current()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [open, onClose])
+  }, [open])
+
+  // Keep the two menu-bar panels mutually exclusive even when opened by keyboard.
+  useEffect(() => {
+    if (open) window.dispatchEvent(new CustomEvent('shell-overlay-open', { detail: 'control-center' }))
+  }, [open])
+
+  useEffect(() => {
+    if (!open) return
+    const onOtherOpen = (e: Event) => {
+      if ((e as CustomEvent<string>).detail !== 'control-center') onCloseRef.current()
+    }
+    window.addEventListener('shell-overlay-open', onOtherOpen as EventListener)
+    return () => window.removeEventListener('shell-overlay-open', onOtherOpen as EventListener)
+  }, [open])
 
   if (!open) return null
 
@@ -174,29 +223,60 @@ export default function ControlCenter({ open, onClose }: ControlCenterProps) {
   const volPct = `${volume}%`
   const kbdPct = `${keyboardBrightness}%`
 
+  const track = TRACKS[trackIndex]
+  const airdropOn = airdropMode !== 'Off'
+
   const toggle = (on: boolean, set: (v: boolean) => void, label: string) => ({
     role: 'switch' as const,
     tabIndex: 0,
     'aria-checked': on,
     'aria-label': label,
     onClick: () => set(!on),
-    onKeyDown: (e: React.KeyboardEvent) => {
-      if (e.key === 'Enter' || e.key === ' ') {
-        e.preventDefault()
-        set(!on)
-      }
-    },
   })
+
+  const cycleAirDrop = () => {
+    setAirdropMode((mode) => AIRDROP_MODES[(AIRDROP_MODES.indexOf(mode) + 1) % AIRDROP_MODES.length])
+  }
+
+  const handlePlay = () => {
+    if (!mediaStarted) {
+      setMediaStarted(true)
+      setPlaying(true)
+      return
+    }
+    setPlaying((p) => !p)
+  }
+
+  const handlePrev = () => {
+    setTrackIndex((i) => (i - 1 + TRACKS.length) % TRACKS.length)
+    setMediaStarted(true)
+    setPlaying(true)
+  }
+
+  const handleNext = () => {
+    setTrackIndex((i) => (i + 1) % TRACKS.length)
+    setMediaStarted(true)
+    setPlaying(true)
+  }
 
   return (
     <>
       <div
         className="overlay-backdrop"
         style={{ background: 'transparent', zIndex: 5999 }}
-        onMouseDown={onClose}
+        onPointerDown={(e) => {
+          e.stopPropagation()
+          onClose()
+        }}
         aria-hidden="true"
       />
-      <div className="cc-panel" role="dialog" aria-label="Control Center" onMouseDown={(e) => e.stopPropagation()}>
+      <div
+        className="cc-panel"
+        role="dialog"
+        aria-label="Control Center"
+        onPointerDown={(e) => e.stopPropagation()}
+        onMouseDown={(e) => e.stopPropagation()}
+      >
         {/* Connectivity stack | Do Not Disturb + small tiles */}
         <div className="cc-grid">
           <div className="cc-stack">
@@ -222,13 +302,19 @@ export default function ControlCenter({ open, onClose }: ControlCenterProps) {
                 <span className="cc-row-sub">{bluetooth ? 'On' : 'Off'}</span>
               </span>
             </button>
-            <button type="button" className="cc-row-btn" aria-label="AirDrop: Contacts Only">
-              <GlyphCircle active={false}>
+            <button
+              type="button"
+              className={`cc-row-btn${airdropOn ? ' is-on' : ''}`}
+              aria-label={`AirDrop: ${airdropMode}`}
+              title="AirDrop visibility. Click to cycle."
+              onClick={cycleAirDrop}
+            >
+              <GlyphCircle active={airdropOn}>
                 <AirDropGlyph />
               </GlyphCircle>
               <span className="cc-row-text">
                 <span className="cc-row-title">AirDrop</span>
-                <span className="cc-row-sub">Contacts Only</span>
+                <span className="cc-row-sub">{airdropMode}</span>
               </span>
             </button>
           </div>
@@ -237,6 +323,7 @@ export default function ControlCenter({ open, onClose }: ControlCenterProps) {
             <button
               type="button"
               className={`cc-tile cc-tile-dnd${dnd ? ' is-on' : ''}`}
+              title={dnd ? 'Do Not Disturb: On' : 'Do Not Disturb: Off'}
               {...toggle(dnd, setDnd, 'Do Not Disturb')}
             >
               <span className="cc-tile-glyph">
@@ -252,6 +339,7 @@ export default function ControlCenter({ open, onClose }: ControlCenterProps) {
               <button
                 type="button"
                 className={`cc-tile cc-tile-mini${screenMirroring ? ' is-on' : ''}`}
+                title={screenMirroring ? 'Screen Mirroring: On' : 'Screen Mirroring: Off'}
                 {...toggle(screenMirroring, setScreenMirroring, 'Screen Mirroring')}
               >
                 <span className="cc-tile-glyph">
@@ -275,6 +363,7 @@ export default function ControlCenter({ open, onClose }: ControlCenterProps) {
                   value={keyboardBrightness}
                   onChange={(e) => setKeyboardBrightness(Number(e.target.value))}
                   aria-label="Keyboard brightness"
+                  aria-valuetext={`${keyboardBrightness}%`}
                   style={{ ['--cc-slider-pct' as string]: kbdPct }}
                 />
               </div>
@@ -295,6 +384,7 @@ export default function ControlCenter({ open, onClose }: ControlCenterProps) {
               value={brightness}
               onChange={(e) => setBrightness(Number(e.target.value))}
               aria-label="Display brightness"
+              aria-valuetext={`${brightness}%`}
               style={{ ['--cc-slider-pct' as string]: brightPct }}
             />
           </div>
@@ -304,7 +394,7 @@ export default function ControlCenter({ open, onClose }: ControlCenterProps) {
         <div className="cc-slider-module">
           <div className="cc-slider-label">Sound</div>
           <div className="cc-slider-row">
-            <SpeakerGlyph />
+            <SpeakerGlyph waves={volume > 0} />
             <input
               className="cc-slider"
               type="range"
@@ -313,27 +403,42 @@ export default function ControlCenter({ open, onClose }: ControlCenterProps) {
               value={volume}
               onChange={(e) => setVolume(Number(e.target.value))}
               aria-label="Volume"
+              aria-valuetext={`${volume}%`}
               style={{ ['--cc-slider-pct' as string]: volPct }}
             />
           </div>
         </div>
 
         {/* Now Playing — Big Sur 11 shows this module with artwork, title,
-            artist and two bare transport glyphs. */}
+            artist and bare transport glyphs. */}
         <div className="cc-nowplaying">
-          <img src="/wallpapers/bigsur-day.jpg" alt="" className="cc-nowplaying-art" width={56} height={56} />
+          <img
+            src={mediaStarted ? track.art : '/wallpapers/bigsur-day.jpg'}
+            alt=""
+            className="cc-nowplaying-art"
+            width={56}
+            height={56}
+          />
           <div className="cc-nowplaying-meta">
-            <div className="cc-nowplaying-title">Not Playing</div>
-            <div className="cc-nowplaying-sub">Apple Music</div>
+            <div className="cc-nowplaying-title">{mediaStarted ? track.title : 'Not Playing'}</div>
+            <div className="cc-nowplaying-sub">
+              {mediaStarted ? `${track.artist} · ${playing ? 'Playing' : 'Paused'}` : 'Apple Music'}
+            </div>
           </div>
           <div className="cc-nowplaying-controls">
-            <button type="button" className="cc-media-btn" aria-label="Previous">
+            <button type="button" className="cc-media-btn" aria-label="Previous" title="Previous" onClick={handlePrev}>
               <PrevGlyph />
             </button>
-            <button type="button" className="cc-media-btn" aria-label="Play">
-              <PlayGlyph />
+            <button
+              type="button"
+              className="cc-media-btn"
+              aria-label={playing ? 'Pause' : 'Play'}
+              title={playing ? 'Pause' : 'Play'}
+              onClick={handlePlay}
+            >
+              {playing ? <PauseGlyph /> : <PlayGlyph />}
             </button>
-            <button type="button" className="cc-media-btn" aria-label="Next">
+            <button type="button" className="cc-media-btn" aria-label="Next" title="Next" onClick={handleNext}>
               <NextGlyph />
             </button>
           </div>

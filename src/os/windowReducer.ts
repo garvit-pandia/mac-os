@@ -26,11 +26,13 @@ export const initialState: WindowManagerState = {
 }
 
 export function getWorkspaceRect(): Rect {
-  const fallback: Rect = { x: 0, y: 24, w: 1920, h: 1080 - 24 - 90 }
+  // Window coordinates are relative to .desktop-stage, which already starts
+  // below the menubar, so y starts at 0.
+  const fallback: Rect = { x: 0, y: 0, w: 1920, h: 1080 - 24 - 90 }
   if (typeof window !== 'undefined' && typeof window.innerWidth === 'number' && typeof window.innerHeight === 'number') {
     return {
       x: 0,
-      y: 24,
+      y: 0,
       w: window.innerWidth,
       h: Math.max(0, window.innerHeight - 24 - 90),
     }
@@ -53,7 +55,13 @@ export function windowReducer(state: WindowManagerState, action: WindowAction): 
   switch (action.type) {
     case 'OPEN': {
       const id = `win-${state.nextId}`
-      const rect = action.rect ?? cascadeRect(state.windows.length)
+      const raw = action.rect ?? cascadeRect(state.windows.length)
+      const workspace = getWorkspaceRect()
+      const w = Math.min(raw.w, workspace.w)
+      const h = Math.min(raw.h, workspace.h)
+      const x = Math.max(0, Math.min(raw.x, Math.max(0, workspace.w - w)))
+      const y = Math.max(0, Math.min(raw.y, Math.max(0, workspace.h - h)))
+      const rect = { x, y, w, h }
       const minW = action.minW ?? 300
       const minH = action.minH ?? 200
       const win: WindowState = {
@@ -97,7 +105,14 @@ export function windowReducer(state: WindowManagerState, action: WindowAction): 
       const idx = state.windows.findIndex((w) => w.id === action.id)
       if (idx === -1) return state
       const windows = state.windows.map((w) => (w.id === action.id ? { ...w, minimized: true } : w))
-      return { ...state, windows }
+      let activeId = state.activeId
+      if (activeId === action.id) {
+        const nextId = [...state.order]
+          .reverse()
+          .find((id) => id !== action.id && windows.some((w) => w.id === id && !w.minimized))
+        activeId = nextId ?? null
+      }
+      return { ...state, windows, activeId }
     }
     case 'RESTORE': {
       const idx = state.windows.findIndex((w) => w.id === action.id)
@@ -144,8 +159,11 @@ export function windowReducer(state: WindowManagerState, action: WindowAction): 
     case 'MOVE': {
       const win = state.windows.find((w) => w.id === action.id)
       if (!win) return state
-      const clampedX = Math.max(0, action.x)
-      const clampedY = Math.max(24, action.y)
+      const workspace = getWorkspaceRect()
+      const maxX = Math.max(0, workspace.w - 120)
+      const maxY = Math.max(0, workspace.h - 80)
+      const clampedX = Math.max(0, Math.min(action.x, maxX))
+      const clampedY = Math.max(0, Math.min(action.y, maxY))
       const windows = state.windows.map((w) => (w.id === action.id ? { ...w, x: clampedX, y: clampedY } : w))
       return { ...state, windows }
     }
@@ -155,7 +173,7 @@ export function windowReducer(state: WindowManagerState, action: WindowAction): 
       const clampedW = Math.max(win.minW, action.w)
       const clampedH = Math.max(win.minH, action.h)
       const clampedX = action.x !== undefined ? Math.max(0, action.x) : win.x
-      const clampedY = action.y !== undefined ? Math.max(24, action.y) : win.y
+      const clampedY = action.y !== undefined ? Math.max(0, action.y) : win.y
       const windows = state.windows.map((w) =>
         w.id === action.id ? { ...w, w: clampedW, h: clampedH, x: clampedX, y: clampedY } : w,
       )

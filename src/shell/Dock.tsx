@@ -161,14 +161,14 @@ export default function Dock({ onOpenApp, onOpenLaunchpad }: DockProps) {
       }
 
       if (appId === 'trash') {
-        const finderMinimized = windows.filter((w) => w.appId === 'finder' && w.minimized)
-        const finderOpen = windows.filter((w) => w.appId === 'finder' && !w.minimized)
-        if (finderMinimized.length > 0) {
-          const last = finderMinimized[finderMinimized.length - 1]
+        const minimized = windows.filter((w) => w.minimized)
+        if (minimized.length > 0) {
+          const last = minimized[minimized.length - 1]
           dispatch({ type: 'RESTORE', id: last.id })
           dispatch({ type: 'FOCUS', id: last.id })
           return
         }
+        const finderOpen = windows.filter((w) => w.appId === 'finder' && !w.minimized)
         if (finderOpen.length > 0) {
           const isFocused = activeId ? finderOpen.some((w) => w.id === activeId) : false
           if (!isFocused) {
@@ -216,6 +216,7 @@ export default function Dock({ onOpenApp, onOpenLaunchpad }: DockProps) {
 
   const handleContextMenu = useCallback((e: React.MouseEvent, appId: DockAppId) => {
     e.preventDefault()
+    e.stopPropagation()
     setContextMenu({ appId, x: e.clientX, y: e.clientY })
   }, [])
 

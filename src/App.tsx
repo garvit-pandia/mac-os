@@ -92,6 +92,11 @@ function DesktopShell({
   const [ccOpen, setCcOpen] = useState(false)
   const [ncOpen, setNcOpen] = useState(false)
   const [contextMenu, setContextMenu] = useState<{ x: number; y: number } | null>(null)
+  const [helpTitle, setHelpTitle] = useState<string | null>(null)
+  const [viewOptionsOpen, setViewOptionsOpen] = useState(false)
+  const [iconSize, setIconSize] = useState<'small' | 'medium' | 'large'>('medium')
+  const [launchpadQuery, setLaunchpadQuery] = useState('')
+  const [desktopIconSelected, setDesktopIconSelected] = useState(false)
 
   const closeOverlays = useCallback(() => {
     setSpotlightOpen(false)
@@ -100,6 +105,8 @@ function DesktopShell({
     setCcOpen(false)
     setNcOpen(false)
     setContextMenu(null)
+    setHelpTitle(null)
+    setViewOptionsOpen(false)
   }, [])
 
   useEffect(() => {
@@ -110,7 +117,16 @@ function DesktopShell({
         e.preventDefault()
         setSpotlightOpen((v) => !v)
       } else if (e.key === 'Escape') {
-        if (spotlightOpen || launchpadOpen || missionOpen || ccOpen || ncOpen || contextMenu) {
+        if (
+          spotlightOpen ||
+          launchpadOpen ||
+          missionOpen ||
+          ccOpen ||
+          ncOpen ||
+          contextMenu ||
+          helpTitle ||
+          viewOptionsOpen
+        ) {
           e.preventDefault()
           closeOverlays()
         }
@@ -124,13 +140,17 @@ function DesktopShell({
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [spotlightOpen, launchpadOpen, missionOpen, ccOpen, ncOpen, contextMenu, closeOverlays])
+  }, [spotlightOpen, launchpadOpen, missionOpen, ccOpen, ncOpen, contextMenu, helpTitle, viewOptionsOpen, closeOverlays])
 
   useEffect(() => {
     const h = () => setLaunchpadOpen(true)
     window.addEventListener('open-launchpad', h as EventListener)
     return () => window.removeEventListener('open-launchpad', h as EventListener)
   }, [])
+
+  useEffect(() => {
+    if (launchpadOpen) setLaunchpadQuery('')
+  }, [launchpadOpen])
 
   const onDesktopPointerDown = useCallback((e: React.PointerEvent) => {
     if (ccOpen || ncOpen) {
@@ -145,6 +165,7 @@ function DesktopShell({
       target.classList.contains('desktop-stage') ||
       target.classList.contains('desktop-wallpaper')
     if (onWallpaper) {
+      setDesktopIconSelected(false)
       const active = document.activeElement
       if (active instanceof HTMLElement && active !== document.body) active.blur()
     }
@@ -152,9 +173,14 @@ function DesktopShell({
 
   const onDesktopContextMenu = useCallback((e: React.MouseEvent) => {
     e.preventDefault()
-    // Right-clicking inside an app window belongs to that window, not the desktop.
-    if ((e.target as HTMLElement).closest('.window')) return
-    setContextMenu({ x: e.clientX, y: e.clientY })
+    // Right-clicking inside an app window or menu bar belongs to that surface, not the desktop.
+    if ((e.target as HTMLElement).closest('.window, .menubar, .menubar-dropdown')) return
+    const menuW = 248
+    const menuH = 236
+    setContextMenu({
+      x: Math.max(8, Math.min(e.clientX, window.innerWidth - menuW)),
+      y: Math.max(32, Math.min(e.clientY, window.innerHeight - menuH)),
+    })
   }, [])
 
   const visibleWindows = windows.filter((w) => !w.minimized)
@@ -190,19 +216,33 @@ function DesktopShell({
         onOpenSpotlight={() => setSpotlightOpen(true)}
         onToggleCC={() => setCcOpen((v) => !v)}
         onToggleNC={() => setNcOpen((v) => !v)}
+        onShowViewOptions={() => setViewOptionsOpen(true)}
+        onShowHelp={(appName) => setHelpTitle(appName)}
       />
 
-      <div className="desktop-icons" aria-label="Desktop icons">
+      <div className="desktop-icons" aria-label="Desktop icons" style={{ visibility: ncOpen ? 'hidden' : undefined }}>
         <div
-          className="desktop-icon"
+          className={`desktop-icon${desktopIconSelected ? ' selected' : ''}`}
           role="button"
           tabIndex={0}
+          aria-pressed={desktopIconSelected}
+          onClick={() => setDesktopIconSelected(true)}
           onDoubleClick={() => window.dispatchEvent(new CustomEvent('open-app', { detail: { appId: 'finder' as AppId } }))}
           onKeyDown={(e) => {
             if (e.key === 'Enter') window.dispatchEvent(new CustomEvent('open-app', { detail: { appId: 'finder' as AppId } }))
+            else if (e.key === ' ') {
+              e.preventDefault()
+              setDesktopIconSelected(true)
+            }
           }}
         >
-          <div className="desktop-icon-img">
+          <div
+            className="desktop-icon-img"
+            style={{
+              width: iconSize === 'small' ? 42 : iconSize === 'large' ? 66 : 54,
+              height: iconSize === 'small' ? 42 : iconSize === 'large' ? 66 : 54,
+            }}
+          >
             <img src="/icons/finder.svg" alt="" />
           </div>
           <div className="desktop-icon-label">Macintosh HD</div>
@@ -230,28 +270,35 @@ function DesktopShell({
           <input
             className="launchpad-search"
             placeholder="Search"
+            value={launchpadQuery}
             autoFocus
             onPointerDown={(e) => e.stopPropagation()}
-            onChange={(e) => {
-              const q = e.target.value.toLowerCase()
-              // filter client-side: hide non-matching via CSS? For now just allow typing, visual filter not required
-              void q
-            }}
+            onChange={(e) => setLaunchpadQuery(e.target.value)}
           />
           <div className="launchpad-grid" onPointerDown={(e) => e.stopPropagation()}>
-            {(Object.keys(APP_REGISTRY) as AppId[]).map((id) => (
-              <div
-                key={id}
-                className="launchpad-item"
-                onClick={() => {
-                  window.dispatchEvent(new CustomEvent('open-app', { detail: { appId: id } }))
-                  setLaunchpadOpen(false)
-                }}
-              >
-                <img src={APP_REGISTRY[id].icon} alt={APP_REGISTRY[id].name} />
-                <span>{APP_REGISTRY[id].name}</span>
-              </div>
-            ))}
+            {(Object.keys(APP_REGISTRY) as AppId[])
+              .filter((id) => APP_REGISTRY[id].name.toLowerCase().includes(launchpadQuery.trim().toLowerCase()))
+              .map((id) => (
+                <div
+                  key={id}
+                  className="launchpad-item"
+                  onClick={() => {
+                    window.dispatchEvent(new CustomEvent('open-app', { detail: { appId: id } }))
+                    setLaunchpadOpen(false)
+                  }}
+                >
+                  <img src={APP_REGISTRY[id].icon} alt={APP_REGISTRY[id].name} />
+                  <span>{APP_REGISTRY[id].name}</span>
+                </div>
+              ))}
+            {launchpadQuery.trim() !== '' &&
+              !(Object.keys(APP_REGISTRY) as AppId[]).some((id) =>
+                APP_REGISTRY[id].name.toLowerCase().includes(launchpadQuery.trim().toLowerCase()),
+              ) && (
+                <div style={{ gridColumn: '1 / -1', color: 'rgba(255,255,255,0.8)', fontSize: 13, textAlign: 'center' }}>
+                  No apps match “{launchpadQuery}”
+                </div>
+              )}
           </div>
           <div style={{ marginTop: 24, color: 'rgba(255,255,255,0.8)', fontSize: 12 }}>Press Esc or click outside to close</div>
         </div>
@@ -294,10 +341,130 @@ function DesktopShell({
       <ControlCenter open={ccOpen} onClose={() => setCcOpen(false)} />
       <NotificationCenter open={ncOpen} onClose={() => setNcOpen(false)} />
 
+      {helpTitle && (
+        <>
+          <div
+            className="overlay-backdrop"
+            style={{ zIndex: 7500, background: 'rgba(0, 0, 0, 0.18)' }}
+            onPointerDown={() => setHelpTitle(null)}
+          />
+          <div
+            role="dialog"
+            aria-label={`${helpTitle} Help`}
+            style={{
+              position: 'fixed',
+              top: '18vh',
+              left: '50%',
+              transform: 'translateX(-50%)',
+              width: 'min(460px, 92vw)',
+              background: 'var(--surface-window)',
+              color: 'var(--text-primary)',
+              border: '0.5px solid rgba(0, 0, 0, 0.14)',
+              borderRadius: 12,
+              boxShadow: '0 24px 80px rgba(0, 0, 0, 0.35)',
+              padding: 20,
+              zIndex: 7501,
+            }}
+          >
+            <div style={{ fontSize: 16, fontWeight: 700, marginBottom: 8 }}>{helpTitle} Help</div>
+            <div style={{ fontSize: 13, lineHeight: 1.5, opacity: 0.85 }}>
+              Open Spotlight with ⌘Space (or Ctrl+Space outside macOS) and Launchpad from the Dock. Use the File, Edit,
+              View and Window menus for window and text commands. Press Esc to close menus and overlays.
+            </div>
+            <button
+              type="button"
+              onClick={() => setHelpTitle(null)}
+              style={{
+                marginTop: 16,
+                padding: '5px 14px',
+                borderRadius: 6,
+                border: 'none',
+                background: 'var(--accent)',
+                color: '#fff',
+                cursor: 'pointer',
+                fontSize: 13,
+              }}
+            >
+              Done
+            </button>
+          </div>
+        </>
+      )}
+
+      {viewOptionsOpen && (
+        <>
+          <div
+            className="overlay-backdrop"
+            style={{ zIndex: 7500, background: 'rgba(0, 0, 0, 0.18)' }}
+            onPointerDown={() => setViewOptionsOpen(false)}
+          />
+          <div
+            role="dialog"
+            aria-label="Desktop View Options"
+            style={{
+              position: 'fixed',
+              top: '18vh',
+              left: '50%',
+              transform: 'translateX(-50%)',
+              width: 'min(360px, 92vw)',
+              background: 'var(--surface-window)',
+              color: 'var(--text-primary)',
+              border: '0.5px solid rgba(0, 0, 0, 0.14)',
+              borderRadius: 12,
+              boxShadow: '0 24px 80px rgba(0, 0, 0, 0.35)',
+              padding: 20,
+              zIndex: 7501,
+            }}
+          >
+            <div style={{ fontSize: 15, fontWeight: 700, marginBottom: 12 }}>Desktop View Options</div>
+            <div style={{ fontSize: 12, opacity: 0.7, marginBottom: 8 }}>Icon size</div>
+            <div style={{ display: 'flex', gap: 6 }}>
+              {(['small', 'medium', 'large'] as const).map((size) => (
+                <button
+                  key={size}
+                  type="button"
+                  aria-pressed={iconSize === size}
+                  onClick={() => setIconSize(size)}
+                  style={{
+                    flex: 1,
+                    padding: '6px 8px',
+                    borderRadius: 6,
+                    border: '0.5px solid rgba(0, 0, 0, 0.18)',
+                    background: iconSize === size ? 'var(--accent)' : 'transparent',
+                    color: iconSize === size ? '#fff' : 'inherit',
+                    cursor: 'pointer',
+                    fontSize: 12,
+                    textTransform: 'capitalize',
+                  }}
+                >
+                  {size}
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              onClick={() => setViewOptionsOpen(false)}
+              style={{
+                marginTop: 16,
+                padding: '5px 14px',
+                borderRadius: 6,
+                border: 'none',
+                background: 'var(--accent)',
+                color: '#fff',
+                cursor: 'pointer',
+                fontSize: 13,
+              }}
+            >
+              Done
+            </button>
+          </div>
+        </>
+      )}
+
       {contextMenu && (
         <div
           className="menubar-dropdown"
-          style={{ top: contextMenu.y, left: contextMenu.x, zIndex: 7000 }}
+          style={{ position: 'fixed', top: contextMenu.y, left: contextMenu.x, zIndex: 7000 }}
           role="menu"
           onPointerDown={(e) => e.stopPropagation()}
         >
@@ -312,7 +479,14 @@ function DesktopShell({
             <span>New Folder</span>
           </div>
           <div className="menubar-sep" />
-          <div className="menubar-dropdown-item" role="menuitem" onClick={() => setContextMenu(null)}>
+          <div
+            className="menubar-dropdown-item"
+            role="menuitem"
+            onClick={() => {
+              window.dispatchEvent(new CustomEvent('open-app', { detail: { appId: 'about' as AppId } }))
+              setContextMenu(null)
+            }}
+          >
             <span>Get Info</span>
           </div>
           <div
@@ -326,10 +500,20 @@ function DesktopShell({
             <span>Change Desktop Background…</span>
           </div>
           <div className="menubar-sep" />
-          <div className="menubar-dropdown-item" role="menuitem" onClick={() => setContextMenu(null)}>
+          <div
+            className="menubar-dropdown-item disabled"
+            role="menuitem"
+            aria-disabled="true"
+            title="Not available in this demo"
+          >
             <span>Use Stacks</span>
           </div>
-          <div className="menubar-dropdown-item" role="menuitem" onClick={() => setContextMenu(null)}>
+          <div
+            className="menubar-dropdown-item disabled"
+            role="menuitem"
+            aria-disabled="true"
+            title="Not available in this demo"
+          >
             <span>Sort By ▸</span>
           </div>
         </div>

@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
+import type { KeyboardEvent as ReactKeyboardEvent, MouseEvent as ReactMouseEvent } from 'react'
 import { useSystem } from '../os/SystemContext'
 import { useWindows } from '../os/WindowContext'
+import { getWorkspaceRect } from '../os/windowReducer'
 import { useClock } from '../hooks/useClock'
 import type { AppId } from '../os/types'
 
@@ -70,6 +72,8 @@ export interface MenuBarProps {
   onOpenSpotlight: () => void
   onToggleCC: () => void
   onToggleNC: () => void
+  onShowViewOptions: () => void
+  onShowHelp: (appName: string) => void
 }
 
 const APP_TITLE: Record<AppId, string> = {
@@ -87,6 +91,61 @@ const APP_TITLE: Record<AppId, string> = {
 }
 
 const STANDARD_MENUS = ['File', 'Edit', 'View', 'Window', 'Help'] as const
+type MenuId = 'apple' | (typeof STANDARD_MENUS)[number] | 'battery' | 'wifi'
+
+const TEXT_INPUT_TYPES = new Set(['text', 'search', 'email', 'url', 'tel', 'password'])
+
+function isTextControl(el: Element | null): el is HTMLInputElement | HTMLTextAreaElement {
+  if (el instanceof HTMLTextAreaElement) return !el.disabled && !el.readOnly
+  if (el instanceof HTMLInputElement) {
+    return !el.disabled && !el.readOnly && TEXT_INPUT_TYPES.has(el.type)
+  }
+  return false
+}
+
+function isEditableElement(el: Element | null): el is HTMLElement {
+  if (isTextControl(el)) return true
+  return el instanceof HTMLElement && el.isContentEditable
+}
+
+function setNativeControlValue(el: HTMLInputElement | HTMLTextAreaElement, value: string) {
+  const proto = el instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype
+  const setter = Object.getOwnPropertyDescriptor(proto, 'value')?.set
+  if (setter) setter.call(el, value)
+  else el.value = value
+  el.dispatchEvent(new Event('input', { bubbles: true }))
+}
+
+function MenuItem({
+  label,
+  shortcut,
+  onClick,
+  disabled = false,
+  checked,
+}: {
+  label: string
+  shortcut?: string
+  onClick?: () => void
+  disabled?: boolean
+  checked?: boolean
+}) {
+  return (
+    <div
+      className={`menubar-dropdown-item${disabled ? ' disabled' : ''}`}
+      role="menuitem"
+      aria-disabled={disabled || undefined}
+      onClick={disabled ? undefined : onClick}
+    >
+      <span>{label}</span>
+      {shortcut ? <span style={{ opacity: 0.5, fontSize: 11, marginLeft: 24 }}>{shortcut}</span> : null}
+      {checked !== undefined ? <span style={{ opacity: 0.85, fontSize: 12, marginLeft: 16 }}>{checked ? '✓' : ''}</span> : null}
+    </div>
+  )
+}
+
+function noFocus(e: ReactMouseEvent) {
+  if (e.button === 0) e.preventDefault()
+}
 
 export default function MenuBar({
   onLock,
@@ -94,44 +153,57 @@ export default function MenuBar({
   onOpenSpotlight,
   onToggleCC,
   onToggleNC,
+  onShowViewOptions,
+  onShowHelp,
 }: MenuBarProps) {
-  const { wifi } = useSystem()
-  const { windows, activeId, dispatch, openApp } = useWindows()
+  const { wifi, setWifi } = useSystem()
+  const { windows, order, activeId, dispatch, openApp } = useWindows()
   const { menubar, menubarFull } = useClock()
 
-  const [appleOpen, setAppleOpen] = useState(false)
-  const [activeMenu, setActiveMenu] = useState<string | null>(null)
-  const [wifiOpen, setWifiOpen] = useState(false)
-  const [batteryOpen, setBatteryOpen] = useState(false)
+  const [openMenu, setOpenMenu] = useState<MenuId | null>(null)
+  const [network, setNetwork] = useState('Home5G')
+  const [sortBy, setSortBy] = useState<'name' | 'kind' | 'date'>('name')
+  const [sortOpen, setSortOpen] = useState(false)
 
   const barRef = useRef<HTMLDivElement>(null)
+  const lastEditableRef = useRef<HTMLElement | null>(null)
+  const clipboardRef = useRef('')
 
-  const activeAppId: AppId | null = (() => {
-    if (!activeId) return null
-    const w = windows.find((win) => win.id === activeId)
-    return w ? w.appId : null
-  })()
-
+  const activeWindow = activeId ? windows.find((win) => win.id === activeId) : undefined
+  const activeAppId: AppId | null = activeWindow ? activeWindow.appId : null
   const activeAppName = activeAppId ? (APP_TITLE[activeAppId] ?? 'Finder') : 'Finder'
 
   const closeAll = () => {
-    setAppleOpen(false)
-    setActiveMenu(null)
-    setWifiOpen(false)
-    setBatteryOpen(false)
+    setOpenMenu(null)
+    setSortOpen(false)
   }
+
+  // Remember the last editable element so Edit menu actions still reach it after clicking the menu bar.
+  useEffect(() => {
+    const onFocusIn = (e: FocusEvent) => {
+      const target = e.target
+      if (target instanceof HTMLElement && isEditableElement(target)) {
+        lastEditableRef.current = target
+      }
+    }
+    document.addEventListener('focusin', onFocusIn)
+    return () => document.removeEventListener('focusin', onFocusIn)
+  }, [])
 
   // outside click / Escape handling
   useEffect(() => {
     const onDown = (e: PointerEvent) => {
       const t = e.target as HTMLElement
       if (barRef.current && barRef.current.contains(t)) return
-      // also check if click inside any dropdown
       if (t.closest('.menubar-dropdown')) return
-      closeAll()
+      setOpenMenu(null)
+      setSortOpen(false)
     }
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') closeAll()
+      if (e.key === 'Escape') {
+        setOpenMenu(null)
+        setSortOpen(false)
+      }
     }
     document.addEventListener('pointerdown', onDown)
     document.addEventListener('keydown', onKey)
@@ -141,29 +213,28 @@ export default function MenuBar({
     }
   }, [])
 
-  const handleAppleClick = () => {
-    const next = !appleOpen
-    closeAll()
-    setAppleOpen(next)
+  const toggleMenu = (id: MenuId) => {
+    setSortOpen(false)
+    setOpenMenu((prev) => (prev === id ? null : id))
   }
 
-  const handleMenuClick = (label: string) => {
-    const isSame = activeMenu === label
-    closeAll()
-    if (!isSame) setActiveMenu(label)
+  const hoverMenu = (id: MenuId) => {
+    if (openMenu === null || openMenu === id) return
+    setSortOpen(false)
+    setOpenMenu(id)
   }
 
-  const handleWifiClick = () => {
-    const next = !wifiOpen
-    closeAll()
-    setWifiOpen(next)
-  }
-
-  const handleBatteryClick = () => {
-    const next = !batteryOpen
-    closeAll()
-    setBatteryOpen(next)
-  }
+  const triggerProps = (id: MenuId) => ({
+    onMouseDown: noFocus,
+    onClick: () => toggleMenu(id),
+    onMouseEnter: () => hoverMenu(id),
+    onKeyDown: (e: ReactKeyboardEvent) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault()
+        toggleMenu(id)
+      }
+    },
+  })
 
   const handleSpotlightClick = () => {
     closeAll()
@@ -202,31 +273,227 @@ export default function MenuBar({
     openApp(appToOpen, title)
   }
 
+  const handleOpen = () => {
+    closeAll()
+    openApp('finder', 'Finder')
+  }
+
   const handleQuit = () => {
     closeAll()
-    if (activeId) dispatch({ type: 'CLOSE', id: activeId })
+    const targets = activeAppId
+      ? windows.filter((w) => w.appId === activeAppId)
+      : activeWindow
+        ? [activeWindow]
+        : []
+    targets.forEach((w) => dispatch({ type: 'CLOSE', id: w.id }))
+  }
+
+  const focusNextVisible = (excludeId: string) => {
+    const next = [...order].reverse().find((id) => id !== excludeId && windows.some((w) => w.id === id && !w.minimized))
+    if (next) dispatch({ type: 'FOCUS', id: next })
+  }
+
+  const handleMinimize = () => {
+    closeAll()
+    if (!activeId) return
+    dispatch({ type: 'MINIMIZE', id: activeId })
+    focusNextVisible(activeId)
+  }
+
+  const handleZoom = () => {
+    closeAll()
+    if (!activeId) return
+    dispatch({ type: 'TOGGLE_MAXIMIZE', id: activeId, workspace: getWorkspaceRect() })
+    dispatch({ type: 'FOCUS', id: activeId })
+  }
+
+  const handleBringAllToFront = () => {
+    closeAll()
+    windows.filter((w) => w.minimized).forEach((w) => dispatch({ type: 'RESTORE', id: w.id }))
+    const target = activeId ?? [...order].reverse()[0]
+    if (target) dispatch({ type: 'FOCUS', id: target })
+  }
+
+  const handleViewOptions = () => {
+    closeAll()
+    onShowViewOptions()
+  }
+
+  const handleHelp = () => {
+    const appName = activeAppName
+    closeAll()
+    onShowHelp(appName)
+  }
+
+  const handleWifiNetwork = (name: string) => {
+    closeAll()
+    setNetwork(name)
+    setWifi(true)
+  }
+
+  const handleToggleWifi = () => {
+    closeAll()
+    setWifi(!wifi)
+  }
+
+  const handleBatteryPrefs = () => {
+    closeAll()
+    openApp('settings', 'System Preferences')
+  }
+
+  const runEditCommand = (command: 'undo' | 'redo' | 'cut' | 'copy' | 'paste') => {
+    closeAll()
+    const active = document.activeElement
+    let target: HTMLElement | null = null
+    if (isEditableElement(active)) {
+      target = active
+    } else {
+      const last = lastEditableRef.current
+      if (last && last.isConnected && isEditableElement(last)) target = last
+    }
+    if (!target) return
+    target.focus()
+
+    if (command === 'undo' || command === 'redo') {
+      document.execCommand(command)
+      return
+    }
+
+    if (isTextControl(target)) {
+      const start = target.selectionStart ?? target.value.length
+      const end = target.selectionEnd ?? start
+      if (command === 'copy' || command === 'cut') {
+        const selected = target.value.slice(start, end)
+        if (!selected) return
+        clipboardRef.current = selected
+        try {
+          void navigator.clipboard?.writeText(selected).catch(() => {})
+        } catch {}
+        if (command === 'copy') return
+        setNativeControlValue(target, target.value.slice(0, start) + target.value.slice(end))
+        target.focus()
+        target.setSelectionRange(start, start)
+        return
+      }
+      const insert = (text: string) => {
+        if (!text) return
+        const value = target.value
+        const s = Math.min(start, value.length)
+        const e = Math.min(end, value.length)
+        setNativeControlValue(target, value.slice(0, s) + text + value.slice(e))
+        const pos = s + text.length
+        target.focus()
+        target.setSelectionRange(pos, pos)
+      }
+      if (clipboardRef.current) insert(clipboardRef.current)
+      else if (navigator.clipboard?.readText) navigator.clipboard.readText().then(insert).catch(() => {})
+      return
+    }
+
+    // contentEditable target
+    const selection = window.getSelection()
+    const hasSelection =
+      selection !== null &&
+      selection.rangeCount > 0 &&
+      selection.anchorNode !== null &&
+      target.contains(selection.anchorNode)
+    const selected = hasSelection ? selection.toString() : ''
+    if (command === 'copy' || command === 'cut') {
+      if (!selected) return
+      clipboardRef.current = selected
+      try {
+        void navigator.clipboard?.writeText(selected).catch(() => {})
+      } catch {}
+      if (command === 'copy') return
+      if (!document.execCommand('delete') && hasSelection && selection.rangeCount > 0) {
+        const range = selection.getRangeAt(0)
+        if (target.contains(range.commonAncestorContainer)) {
+          range.deleteContents()
+          target.dispatchEvent(new Event('input', { bubbles: true }))
+        }
+      }
+      return
+    }
+    const insertText = (text: string) => {
+      if (!text) return
+      target.focus()
+      if (document.execCommand('insertText', false, text)) return
+      const sel = window.getSelection()
+      if (!sel || sel.rangeCount === 0) return
+      const range = sel.getRangeAt(0)
+      if (!target.contains(range.commonAncestorContainer)) return
+      range.deleteContents()
+      const node = document.createTextNode(text)
+      range.insertNode(node)
+      range.setStartAfter(node)
+      range.collapse(true)
+      sel.removeAllRanges()
+      sel.addRange(range)
+      target.dispatchEvent(new Event('input', { bubbles: true }))
+    }
+    if (clipboardRef.current) insertText(clipboardRef.current)
+    else if (navigator.clipboard?.readText) navigator.clipboard.readText().then(insertText).catch(() => {})
   }
 
   return (
     <div className="menubar" ref={barRef} role="menubar" aria-label="Menu bar">
       <div className="menubar-left">
         {/* Apple logo — inline SVG with currentColor (no img + invert) */}
-        <div
-          className={`menubar-apple${appleOpen ? ' active' : ''}`}
-          role="button"
-          tabIndex={0}
-          aria-haspopup="true"
-          aria-expanded={appleOpen}
-          aria-label="Apple menu"
-          onClick={handleAppleClick}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-              e.preventDefault()
-              handleAppleClick()
-            }
-          }}
-        >
-          <AppleIcon />
+        <div className="menubar-anchor">
+          <div
+            className={`menubar-apple${openMenu === 'apple' ? ' active' : ''}`}
+            role="button"
+            tabIndex={0}
+            aria-haspopup="true"
+            aria-expanded={openMenu === 'apple'}
+            aria-label="Apple menu"
+            {...triggerProps('apple')}
+          >
+            <AppleIcon />
+          </div>
+          {openMenu === 'apple' && (
+            <div
+              className="menubar-dropdown"
+              role="menu"
+              aria-label="Apple menu"
+              onMouseDown={noFocus}
+            >
+              <MenuItem label="About This Mac" onClick={handleAbout} />
+              <div className="menubar-sep" />
+              <MenuItem label="System Preferences…" onClick={handlePrefs} />
+              <MenuItem label="App Store…" onClick={() => closeAll()} />
+              <div className="menubar-sep" />
+              <MenuItem
+                label="Sleep"
+                onClick={() => {
+                  closeAll()
+                  onLock()
+                }}
+              />
+              <MenuItem
+                label="Restart…"
+                onClick={() => {
+                  closeAll()
+                  onRestart()
+                }}
+              />
+              <MenuItem
+                label="Shut Down…"
+                onClick={() => {
+                  closeAll()
+                  onRestart()
+                }}
+              />
+              <div className="menubar-sep" />
+              <MenuItem
+                label="Lock Screen"
+                onClick={() => {
+                  closeAll()
+                  onLock()
+                }}
+              />
+            </div>
+          )}
         </div>
 
         <span className="menubar-app-name" aria-label={`Active app ${activeAppName}`}>
@@ -234,125 +501,72 @@ export default function MenuBar({
         </span>
 
         {STANDARD_MENUS.map((label) => (
-          <div key={label} style={{ position: 'relative' }}>
+          <div key={label} className="menubar-anchor">
             <div
-              className={`menubar-item${activeMenu === label ? ' active' : ''}`}
+              className={`menubar-item${openMenu === label ? ' active' : ''}`}
               role="button"
               tabIndex={0}
               aria-haspopup="true"
-              aria-expanded={activeMenu === label}
-              onClick={() => handleMenuClick(label)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                  e.preventDefault()
-                  handleMenuClick(label)
-                }
-              }}
+              aria-expanded={openMenu === label}
+              {...triggerProps(label)}
             >
               {label}
             </div>
-            {activeMenu === label && (
-              <div
-                className="menubar-dropdown"
-                role="menu"
-                style={
-                  label === 'File'
-                    ? { top: 24, left: 0 }
-                    : label === 'Edit'
-                      ? { top: 24, left: 0 }
-                      : label === 'View'
-                        ? { top: 24, left: 0 }
-                        : label === 'Window'
-                          ? { top: 24, left: 0 }
-                          : { top: 24, left: 0 }
-                }
-              >
+            {openMenu === label && (
+              <div className="menubar-dropdown" role="menu" onMouseDown={noFocus}>
                 {label === 'File' ? (
                   <>
-                    <div
-                      className="menubar-dropdown-item"
-                      role="menuitem"
-                      onClick={handleNewWindow}
-                    >
-                      <span>New Window</span>
-                      <span style={{ opacity: 0.5, fontSize: 11, marginLeft: 24 }}>⌘N</span>
-                    </div>
-                    <div
-                      className="menubar-dropdown-item"
-                      role="menuitem"
-                      onClick={() => closeAll()}
-                    >
-                      <span>Open…</span>
-                      <span style={{ opacity: 0.5, fontSize: 11, marginLeft: 24 }}>⌘O</span>
-                    </div>
+                    <MenuItem label="New Window" shortcut="⌘N" onClick={handleNewWindow} />
+                    <MenuItem label="Open…" shortcut="⌘O" onClick={handleOpen} />
                     <div className="menubar-sep" />
-                    <div
-                      className="menubar-dropdown-item"
-                      role="menuitem"
-                      onClick={handleCloseWindow}
-                    >
-                      <span>Close Window</span>
-                      <span style={{ opacity: 0.5, fontSize: 11, marginLeft: 24 }}>⌘W</span>
-                    </div>
+                    <MenuItem label="Close Window" shortcut="⌘W" onClick={handleCloseWindow} />
                     <div className="menubar-sep" />
-                    <div className="menubar-dropdown-item" role="menuitem" onClick={handleQuit}>
-                      <span>Quit {activeAppName}</span>
-                      <span style={{ opacity: 0.5, fontSize: 11, marginLeft: 24 }}>⌘Q</span>
-                    </div>
+                    <MenuItem label={`Quit ${activeAppName}`} shortcut="⌘Q" onClick={handleQuit} />
                   </>
                 ) : label === 'Edit' ? (
                   <>
-                    <div className="menubar-dropdown-item" role="menuitem" onClick={() => closeAll()}>
-                      <span>Undo</span>
-                      <span style={{ opacity: 0.5, fontSize: 11, marginLeft: 24 }}>⌘Z</span>
-                    </div>
-                    <div className="menubar-dropdown-item" role="menuitem" onClick={() => closeAll()}>
-                      <span>Redo</span>
-                      <span style={{ opacity: 0.5, fontSize: 11, marginLeft: 24 }}>⇧⌘Z</span>
-                    </div>
+                    <MenuItem label="Undo" shortcut="⌘Z" onClick={() => runEditCommand('undo')} />
+                    <MenuItem label="Redo" shortcut="⇧⌘Z" onClick={() => runEditCommand('redo')} />
                     <div className="menubar-sep" />
-                    <div className="menubar-dropdown-item" role="menuitem" onClick={() => closeAll()}>
-                      <span>Cut</span>
-                      <span style={{ opacity: 0.5, fontSize: 11, marginLeft: 24 }}>⌘X</span>
-                    </div>
-                    <div className="menubar-dropdown-item" role="menuitem" onClick={() => closeAll()}>
-                      <span>Copy</span>
-                      <span style={{ opacity: 0.5, fontSize: 11, marginLeft: 24 }}>⌘C</span>
-                    </div>
-                    <div className="menubar-dropdown-item" role="menuitem" onClick={() => closeAll()}>
-                      <span>Paste</span>
-                      <span style={{ opacity: 0.5, fontSize: 11, marginLeft: 24 }}>⌘V</span>
-                    </div>
+                    <MenuItem label="Cut" shortcut="⌘X" onClick={() => runEditCommand('cut')} />
+                    <MenuItem label="Copy" shortcut="⌘C" onClick={() => runEditCommand('copy')} />
+                    <MenuItem label="Paste" shortcut="⌘V" onClick={() => runEditCommand('paste')} />
                   </>
                 ) : label === 'View' ? (
                   <>
-                    <div className="menubar-dropdown-item" role="menuitem" onClick={() => closeAll()}>
-                      <span>Show View Options</span>
-                    </div>
-                    <div className="menubar-dropdown-item" role="menuitem" onClick={() => closeAll()}>
-                      <span>Sort By</span>
-                      <span style={{ opacity: 0.5 }}>›</span>
-                    </div>
+                    <MenuItem label="Show View Options" onClick={handleViewOptions} />
+                    <MenuItem
+                      label="Sort By"
+                      shortcut="▸"
+                      onClick={() => setSortOpen((v) => !v)}
+                    />
+                    {sortOpen && (
+                      <div style={{ paddingLeft: 12 }}>
+                        {(['name', 'kind', 'date'] as const).map((option) => (
+                          <MenuItem
+                            key={option}
+                            label={option === 'name' ? 'Name' : option === 'kind' ? 'Kind' : 'Date Modified'}
+                            checked={sortBy === option}
+                            onClick={() => {
+                              setSortBy(option)
+                              closeAll()
+                            }}
+                          />
+                        ))}
+                      </div>
+                    )}
                   </>
                 ) : label === 'Window' ? (
                   <>
-                    <div className="menubar-dropdown-item" role="menuitem" onClick={() => closeAll()}>
-                      <span>Minimize</span>
-                      <span style={{ opacity: 0.5, fontSize: 11, marginLeft: 24 }}>⌘M</span>
-                    </div>
-                    <div className="menubar-dropdown-item" role="menuitem" onClick={() => closeAll()}>
-                      <span>Zoom</span>
-                    </div>
+                    <MenuItem label="Minimize" shortcut="⌘M" onClick={handleMinimize} />
+                    <MenuItem label="Zoom" onClick={handleZoom} />
                     <div className="menubar-sep" />
-                    <div className="menubar-dropdown-item" role="menuitem" onClick={() => closeAll()}>
-                      <span>Bring All to Front</span>
-                    </div>
+                    <MenuItem label="Bring All to Front" onClick={handleBringAllToFront} />
                   </>
                 ) : (
                   <>
-                    <div className="menubar-dropdown-item" role="menuitem" onClick={() => closeAll()}>
-                      <span>{activeAppName} Help</span>
-                    </div>
+                    <MenuItem label={`${activeAppName} Help`} onClick={handleHelp} />
+                    <MenuItem label="Keyboard Shortcuts" onClick={handleHelp} />
                   </>
                 )}
               </div>
@@ -363,85 +577,60 @@ export default function MenuBar({
 
       <div className="menubar-right">
         {/* Battery — SF Symbol battery.100.bolt style, 87% text + proportional fill */}
-        <div style={{ position: 'relative' }}>
+        <div className="menubar-anchor">
           <div
-            className={`menubar-icon${batteryOpen ? ' active' : ''}`}
+            className={`menubar-icon${openMenu === 'battery' ? ' active' : ''}`}
             role="button"
             tabIndex={0}
             aria-haspopup="true"
-            aria-expanded={batteryOpen}
+            aria-expanded={openMenu === 'battery'}
             aria-label="Battery 87 percent, charging"
-            onClick={handleBatteryClick}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault()
-                handleBatteryClick()
-              }
-            }}
+            {...triggerProps('battery')}
             style={{ width: 'auto', padding: '0 5px', gap: 6, display: 'inline-flex', alignItems: 'center' }}
           >
             <BatteryIcon level={87} charging />
           </div>
-          {batteryOpen && (
-            <div
-              className="menubar-dropdown"
-              role="menu"
-              style={{ top: 24, right: 0, left: 'auto' }}
-            >
+          {openMenu === 'battery' && (
+            <div className="menubar-dropdown menubar-dropdown-right" role="menu" onMouseDown={noFocus}>
               <div style={{ padding: '6px 10px 8px 10px', fontSize: 12, fontWeight: 600 }}>Battery</div>
-              <div className="menubar-dropdown-item" role="menuitem" onClick={() => closeAll()}>
-                <span>87% — Charging</span>
-              </div>
-              <div className="menubar-dropdown-item" role="menuitem" onClick={() => closeAll()}>
-                <span>Power Source: Power Adapter</span>
-              </div>
+              <MenuItem label="87% · Charging" onClick={() => closeAll()} />
+              <MenuItem label="Power Source: Power Adapter" onClick={() => closeAll()} />
               <div className="menubar-sep" />
-              <div className="menubar-dropdown-item" role="menuitem" onClick={() => closeAll()}>
-                <span>Battery Preferences…</span>
-              </div>
+              <MenuItem label="Battery Preferences…" onClick={handleBatteryPrefs} />
             </div>
           )}
         </div>
 
         {/* Wi-Fi — SF Symbol wifi arcs, no text label */}
-        <div style={{ position: 'relative' }}>
+        <div className="menubar-anchor">
           <div
-            className={`menubar-icon${wifiOpen ? ' active' : ''}`}
+            className={`menubar-icon${openMenu === 'wifi' ? ' active' : ''}`}
             role="button"
             tabIndex={0}
             aria-haspopup="true"
-            aria-expanded={wifiOpen}
-            aria-label={wifi ? 'Wi-Fi connected' : 'Wi-Fi off'}
-            onClick={handleWifiClick}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault()
-                handleWifiClick()
-              }
-            }}
+            aria-expanded={openMenu === 'wifi'}
+            aria-label={wifi ? `Wi-Fi connected to ${network}` : 'Wi-Fi off'}
+            {...triggerProps('wifi')}
             style={{ opacity: wifi ? 1 : 0.9, padding: '0 4px' }}
-            title={wifi ? 'Wi-Fi: Home5G' : 'Wi-Fi Off'}
+            title={wifi ? `Wi-Fi: ${network}` : 'Wi-Fi Off'}
           >
             <WifiIcon connected={wifi} />
           </div>
-          {wifiOpen && (
+          {openMenu === 'wifi' && (
             <div
-              className="menubar-dropdown"
+              className="menubar-dropdown menubar-dropdown-right"
               role="menu"
-              style={{ top: 24, right: 0, left: 'auto', minWidth: 220 }}
+              onMouseDown={noFocus}
+              style={{ minWidth: 220 }}
             >
               <div style={{ padding: '6px 10px 4px 10px', fontSize: 12, fontWeight: 600 }}>Wi-Fi</div>
               <div className="menubar-sep" />
-              <div className="menubar-dropdown-item" role="menuitem" onClick={() => closeAll()}>
-                <span>Home5G ✓</span>
-              </div>
-              <div className="menubar-dropdown-item" role="menuitem" onClick={() => closeAll()}>
-                <span>CoffeeShop</span>
-              </div>
+              <MenuItem label="Home5G" checked={network === 'Home5G'} onClick={() => handleWifiNetwork('Home5G')} />
+              <MenuItem label="CoffeeShop" checked={network === 'CoffeeShop'} onClick={() => handleWifiNetwork('CoffeeShop')} />
               <div className="menubar-sep" />
-              <div className="menubar-dropdown-item" role="menuitem" onClick={() => closeAll()}>
-                <span>Network Preferences…</span>
-              </div>
+              <MenuItem label={wifi ? 'Turn Wi-Fi Off' : 'Turn Wi-Fi On'} onClick={handleToggleWifi} />
+              <div className="menubar-sep" />
+              <MenuItem label="Network Preferences…" onClick={handlePrefs} />
             </div>
           )}
         </div>
@@ -500,41 +689,6 @@ export default function MenuBar({
           {menubar}
         </div>
       </div>
-
-      {/* Apple dropdown — per spec at top:6 left:8 when open (menubar-h is 24, so 24 positions below bar; spec shorthand top:6 left:8 captured here) */}
-      {appleOpen && (
-        <div
-          className="menubar-dropdown"
-          role="menu"
-          aria-label="Apple menu"
-          style={{ top: 24, left: 8 }}
-        >
-          <div className="menubar-dropdown-item" role="menuitem" onClick={handleAbout}>
-            <span>About This Mac</span>
-          </div>
-          <div className="menubar-sep" />
-          <div className="menubar-dropdown-item" role="menuitem" onClick={handlePrefs}>
-            <span>System Preferences…</span>
-          </div>
-          <div className="menubar-dropdown-item" role="menuitem" onClick={() => closeAll()}>
-            <span>App Store…</span>
-          </div>
-          <div className="menubar-sep" />
-          <div className="menubar-dropdown-item" role="menuitem" onClick={onLock}>
-            <span>Sleep</span>
-          </div>
-          <div className="menubar-dropdown-item" role="menuitem" onClick={onRestart}>
-            <span>Restart…</span>
-          </div>
-          <div className="menubar-dropdown-item" role="menuitem" onClick={onRestart}>
-            <span>Shut Down…</span>
-          </div>
-          <div className="menubar-sep" />
-          <div className="menubar-dropdown-item" role="menuitem" onClick={onLock}>
-            <span>Lock Screen</span>
-          </div>
-        </div>
-      )}
     </div>
   )
 }

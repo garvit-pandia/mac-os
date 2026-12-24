@@ -34,6 +34,13 @@ type Ctx = SystemState & {
 const SystemContext = createContext<Ctx | null>(null)
 const LS_KEY = 'macos:system'
 
+function hexWithAlpha(hex: string, alpha: number): string {
+  const m = /^#([0-9a-f]{6})$/i.exec(hex.trim())
+  if (!m) return `rgba(0, 122, 255, ${alpha})`
+  const n = parseInt(m[1], 16)
+  return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`
+}
+
 function load(): SystemState {
   try {
     const raw = localStorage.getItem(LS_KEY)
@@ -56,6 +63,7 @@ export function SystemProvider({ children }: { children: ReactNode }) {
     document.documentElement.setAttribute('data-theme', s.appearance)
     document.documentElement.style.setProperty('--dock-icon-size', `${s.dockSize}px`)
     document.documentElement.style.setProperty('--accent', s.accent)
+    document.documentElement.style.setProperty('--accent-soft', hexWithAlpha(s.accent, 0.16))
     // brightness overlay handled by consumer via s.brightness
   }, [s])
 

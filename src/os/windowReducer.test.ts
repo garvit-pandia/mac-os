@@ -112,7 +112,7 @@ describe('windowReducer', () => {
     expect(s2).toBe(s)
   })
 
-  it('MINIMIZE sets minimized true and retains order', () => {
+  it('MINIMIZE sets minimized true, retains order and refocuses remaining window', () => {
     let s = initialState
     s = openWindow(s, { title: 'A' })
     s = openWindow(s, { title: 'B' })
@@ -122,6 +122,7 @@ describe('windowReducer', () => {
     expect(win?.minimized).toBe(true)
     expect(sMin.order).toEqual(s.order) // retains order
     expect(sMin.windows).toHaveLength(2) // keeps registry
+    expect(sMin.activeId).not.toBe(winId)
   })
 
   it('RESTORE clears minimized', () => {
@@ -159,13 +160,13 @@ describe('windowReducer', () => {
     expect(winRestored.h).toBe(400)
   })
 
-  it('MOVE clamps to min bounds x>=0 y>=24', () => {
+  it('MOVE clamps to min bounds x>=0 y>=0', () => {
     let s = initialState
     s = openWindow(s, { title: 'A', rect: { x: 100, y: 100, w: 500, h: 400 } })
     const id = s.windows[0].id
-    const sMoved = windowReducer(s, { type: 'MOVE', id, x: -50, y: 10 })
+    const sMoved = windowReducer(s, { type: 'MOVE', id, x: -50, y: -10 })
     expect(sMoved.windows[0].x).toBe(0)
-    expect(sMoved.windows[0].y).toBe(24)
+    expect(sMoved.windows[0].y).toBe(0)
 
     const sMoved2 = windowReducer(s, { type: 'MOVE', id, x: 200, y: 300 })
     expect(sMoved2.windows[0].x).toBe(200)
@@ -183,9 +184,9 @@ describe('windowReducer', () => {
     expect(sResized.windows[0].h).toBe(240)
 
     // x/y clamping
-    const sResized2 = windowReducer(s, { type: 'RESIZE', id, w: 600, h: 500, x: -20, y: 5 })
+    const sResized2 = windowReducer(s, { type: 'RESIZE', id, w: 600, h: 500, x: -20, y: -5 })
     expect(sResized2.windows[0].x).toBe(0)
-    expect(sResized2.windows[0].y).toBe(24)
+    expect(sResized2.windows[0].y).toBe(0)
     expect(sResized2.windows[0].w).toBe(600)
     expect(sResized2.windows[0].h).toBe(500)
 
@@ -211,14 +212,14 @@ describe('windowReducer', () => {
   it('getWorkspaceRect fallback returns 1920x1080 minus menubar and dock', () => {
     // In node env window is undefined, should fallback
     const rect = getWorkspaceRect()
-    expect(rect).toEqual({ x: 0, y: 24, w: 1920, h: 966 })
+    expect(rect).toEqual({ x: 0, y: 0, w: 1920, h: 966 })
   })
 
   it('getWorkspaceRect uses window.innerWidth/innerHeight when available', () => {
     const origWindow: any = (globalThis as any).window
     ;(globalThis as any).window = { innerWidth: 1440, innerHeight: 900 }
     const rect = getWorkspaceRect()
-    expect(rect).toEqual({ x: 0, y: 24, w: 1440, h: 786 }) // 900-24-90
+    expect(rect).toEqual({ x: 0, y: 0, w: 1440, h: 786 }) // 900-24-90
     ;(globalThis as any).window = origWindow
   })
 

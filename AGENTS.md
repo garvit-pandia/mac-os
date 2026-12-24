@@ -16,6 +16,11 @@ npm run build && npm run preview # serve dist/
 - Lint has one pre-existing warning (constant condition in `src/shell/LockScreen.tsx`) — intentional, don't "fix" it.
 - Full check order: `typecheck` + `lint` + `test` + `build`.
 
+## Subagents
+
+- For delegated subagent work always use `opencode-go/deepseek-v4.1-flash#high` (DeepSeek V4.1 Flash 1214, high reasoning).
+- For broad audits, spawn up to 5 subagents in parallel with disjoint file ownership.
+
 ## Testing quirks
 
 - Vitest runs in **node** environment (`vite.config.ts`) — no jsdom/DOM. All 184 tests are pure logic (`calculator`, `terminal`, `calendar`, `spotlight`, `fs`, `windowReducer`, `dockMath`). Component/DOM tests will not run; verify UI manually or via Playwright screenshots.

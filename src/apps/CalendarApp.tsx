@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { isToday, monthMatrix } from '../logic/calendar'
+import { daysInMonth, isToday, monthMatrix } from '../logic/calendar'
 
 export interface CalendarAppProps {
   windowId?: string
@@ -30,24 +30,24 @@ export default function CalendarApp({ windowId: _windowId }: CalendarAppProps) {
 
   const matrix = useMemo(() => monthMatrix(year, month), [year, month])
 
-  const goPrev = () => {
-    if (month === 0) {
-      setMonth(11)
-      setYear((y) => y - 1)
-    } else {
-      setMonth((m) => m - 1)
+  const shiftMonth = (delta: number) => {
+    let nextMonth = month + delta
+    let nextYear = year
+    if (nextMonth < 0) {
+      nextMonth = 11
+      nextYear -= 1
+    } else if (nextMonth > 11) {
+      nextMonth = 0
+      nextYear += 1
     }
-    // keep selected if still valid, else clamp is handled by render
+    setMonth(nextMonth)
+    setYear(nextYear)
+    setSelected((day) => (day === null ? null : Math.min(day, daysInMonth(nextYear, nextMonth))))
   }
 
-  const goNext = () => {
-    if (month === 11) {
-      setMonth(0)
-      setYear((y) => y + 1)
-    } else {
-      setMonth((m) => m + 1)
-    }
-  }
+  const goPrev = () => shiftMonth(-1)
+
+  const goNext = () => shiftMonth(1)
 
   const goToday = () => {
     const d = new Date()

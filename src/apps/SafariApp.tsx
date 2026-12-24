@@ -10,7 +10,15 @@ type Tab = {
 
 function titleForUrl(url: string): string {
   if (url === 'bigsur://start') return 'Start Page'
-  if (url === 'https://apple.com') return 'Apple'
+  if (url.startsWith('bigsur://search')) {
+    try {
+      const q = new URL(url).searchParams.get('q') ?? ''
+      return `Search: ${q}`
+    } catch {
+      return 'Search'
+    }
+  }
+  if (url === 'https://apple.com' || url === 'https://apple.com/' || url === 'https://www.apple.com' || url === 'https://www.apple.com/') return 'Apple'
   if (url === 'https://en.wikipedia.org/wiki/MacOS_Big_Sur') return 'macOS Big Sur — Wikipedia'
   // generic title from host
   try {
@@ -28,7 +36,11 @@ function normalizeUrl(raw: string): string {
   if (s === 'bigsur://start') return s
   if (s.startsWith('bigsur://')) return s
   if (s.includes('://')) return s
-  // bare host like apple.com or github.com/...
+  // bare host like apple.com or github.com/... vs free-text search
+  const looksLikeHost = /^(localhost|(\d{1,3}\.){3}\d{1,3}|[^\s/]+\.[a-z]{2,})(:\d+)?([/?#].*)?$/i.test(s)
+  if (!looksLikeHost || /\s/.test(s)) {
+    return `bigsur://search?q=${encodeURIComponent(s)}`
+  }
   return 'https://' + s
 }
 
@@ -644,6 +656,49 @@ function NotFoundPage({ url }: { url: string }) {
   )
 }
 
+function SearchPage({ query, onNavigate }: { query: string; onNavigate: (url: string) => void }) {
+  const q = query.trim()
+  const results = [
+    { title: 'Apple', url: 'https://apple.com', host: 'apple.com', snippet: 'macOS Big Sur brings a major redesign to macOS with a new look, Control Center, and Safari updates.' },
+    { title: 'macOS Big Sur - Wikipedia', url: 'https://en.wikipedia.org/wiki/MacOS_Big_Sur', host: 'en.wikipedia.org', snippet: 'macOS Big Sur is the seventeenth major release of macOS, released in November 2020.' },
+    { title: 'Start Page', url: 'bigsur://start', host: 'Start Page', snippet: 'Open Safari favorites and frequently visited sites.' },
+  ]
+  return (
+    <div style={{ minHeight: '100%', background: '#fff', color: '#1d1d1f', padding: '0 0 32px' }}>
+      <div style={{ position: 'sticky', top: 0, background: 'rgba(255,255,255,0.95)', borderBottom: '0.5px solid rgba(0,0,0,0.12)', padding: '14px 22px', zIndex: 1 }}>
+        <div style={{ fontSize: 11, color: '#86868b', marginBottom: 4 }}>Simulated search results</div>
+        <div style={{ fontSize: 18, fontWeight: 600 }}>Results for “{q}”</div>
+      </div>
+      <div style={{ maxWidth: 720, margin: '0 auto', padding: '18px 22px', display: 'flex', flexDirection: 'column', gap: 10 }}>
+        {results.map((r) => (
+          <button
+            key={r.url}
+            type="button"
+            onClick={() => onNavigate(r.url)}
+            style={{
+              textAlign: 'left',
+              border: '0.5px solid rgba(0,0,0,0.1)',
+              borderRadius: 10,
+              background: '#fff',
+              padding: '12px 14px',
+              cursor: 'pointer',
+              font: 'inherit',
+              color: 'inherit',
+            }}
+          >
+            <div style={{ fontSize: 11, color: '#3c7a3c', marginBottom: 2 }}>{r.host}</div>
+            <div style={{ fontSize: 15, color: '#1a4fd6', fontWeight: 500 }}>{r.title}</div>
+            <div style={{ fontSize: 12, color: '#515154', marginTop: 3, lineHeight: 1.4 }}>{r.snippet}</div>
+          </button>
+        ))}
+        <div style={{ fontSize: 11, color: '#86868b', marginTop: 6 }}>
+          Press Escape in the address bar to return to the current page.
+        </div>
+      </div>
+    </div>
+  )
+}
+
 // --- Main Safari App ---
 
 export default function SafariApp() {
@@ -655,6 +710,7 @@ export default function SafariApp() {
   const [omnibox, setOmnibox] = useState<string>(activeTab.url)
   const [isLoading, setIsLoading] = useState<boolean>(false)
   const [progress, setProgress] = useState<number>(0)
+  const [bookmarked, setBookmarked] = useState<Set<string>>(new Set())
   const nextIdRef = useRef(2)
   const loadTimerRef = useRef<number | null>(null)
 
@@ -747,21 +803,22 @@ export default function SafariApp() {
   const closeTab = useCallback(
     (id: string, e?: React.MouseEvent) => {
       if (e) e.stopPropagation()
-      setTabs((prev) => {
-        if (prev.length === 1) {
-          // keep one start tab if last closed
-          return [{ id: '1', title: 'Start Page', url: 'bigsur://start', history: ['bigsur://start'], histIdx: 0 }]
-        }
-        const idx = prev.findIndex((t) => t.id === id)
-        const next = prev.filter((t) => t.id !== id)
-        if (id === activeTabId) {
-          const fallback = next[Math.max(0, idx - 1)] ?? next[0]
-          if (fallback) setActiveTabId(fallback.id)
-        }
-        return next
-      })
+      if (tabs.length === 1) {
+        // keep one start tab if last closed
+        setTabs([{ id: '1', title: 'Start Page', url: 'bigsur://start', history: ['bigsur://start'], histIdx: 0 }])
+        setActiveTabId('1')
+        return
+      }
+      const idx = tabs.findIndex((t) => t.id === id)
+      if (idx === -1) return
+      const next = tabs.filter((t) => t.id !== id)
+      setTabs(next)
+      if (id === activeTabId) {
+        const fallback = next[Math.max(0, idx - 1)] ?? next[0]
+        if (fallback) setActiveTabId(fallback.id)
+      }
     },
-    [activeTabId],
+    [tabs, activeTabId],
   )
 
   const canBack = (activeTab.histIdx ?? 0) > 0
@@ -770,6 +827,15 @@ export default function SafariApp() {
   const renderContent = () => {
     const url = activeTab.url
     if (url === 'bigsur://start') return <StartPage onNavigate={navigateTo} />
+    if (url.startsWith('bigsur://search')) {
+      let q = ''
+      try {
+        q = new URL(url).searchParams.get('q') ?? ''
+      } catch {
+        q = ''
+      }
+      return <SearchPage query={q} onNavigate={navigateTo} />
+    }
     if (url === 'https://apple.com' || url === 'https://www.apple.com' || url === 'https://apple.com/') return <ApplePage onNavigate={navigateTo} />
     if (url === 'https://en.wikipedia.org/wiki/MacOS_Big_Sur') return <WikiPage />
     // also handle bare variants that normalize to apple.com etc
@@ -979,8 +1045,13 @@ export default function SafariApp() {
               if (e.key === 'Enter') {
                 e.preventDefault()
                 navigateTo(omnibox)
+              } else if (e.key === 'Escape') {
+                e.preventDefault()
+                setOmnibox(activeTab.url)
+                e.currentTarget.blur()
               }
             }}
+            onBlur={() => setOmnibox(activeTab.url)}
             onFocus={(e) => e.currentTarget.select()}
             placeholder="Search or enter website name"
             aria-label="Address and Search"
@@ -998,20 +1069,29 @@ export default function SafariApp() {
             autoComplete="off"
           />
           <button
-            aria-label="Bookmark"
-            title="Add Bookmark (dummy)"
+            aria-label={bookmarked.has(activeTab.url) ? 'Remove Bookmark' : 'Add Bookmark'}
+            title={bookmarked.has(activeTab.url) ? 'Remove Bookmark' : 'Add Bookmark'}
+            aria-pressed={bookmarked.has(activeTab.url)}
+            onClick={() => {
+              setBookmarked((prev) => {
+                const next = new Set(prev)
+                if (next.has(activeTab.url)) next.delete(activeTab.url)
+                else next.add(activeTab.url)
+                return next
+              })
+            }}
             style={{
               border: 'none',
               background: 'transparent',
               cursor: 'pointer',
-              color: 'rgba(0,0,0,0.35)',
+              color: bookmarked.has(activeTab.url) ? 'var(--accent, #007aff)' : 'rgba(0,0,0,0.35)',
               fontSize: 13,
               padding: 2,
               lineHeight: 1,
               flexShrink: 0,
             }}
           >
-            ☆
+            {bookmarked.has(activeTab.url) ? '★' : '☆'}
           </button>
         </div>
 

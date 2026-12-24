@@ -19,9 +19,11 @@ function displayPath(cwd: string): string {
 export default function TerminalApp() {
   const [cwd, setCwd] = useState('/Users/garvit')
   const [history, setHistory] = useState<Entry[]>([])
+  const [commandHistory, setCommandHistory] = useState<string[]>([])
   const [input, setInput] = useState('')
   const [historyIndex, setHistoryIndex] = useState(-1)
   const [draft, setDraft] = useState('')
+  const [showBanner, setShowBanner] = useState(true)
 
   const inputRef = useRef<HTMLInputElement>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
@@ -48,6 +50,7 @@ export default function TerminalApp() {
   const handleSubmit = (line: string) => {
     const promptAtSubmit = prompt
     const trimmedForEmptyCheck = line.trim()
+    setCommandHistory((prev) => [...prev, line])
     // Empty line: just echo prompt + empty, no command execution
     if (trimmedForEmptyCheck === '') {
       setHistory((prev) => [...prev, { type: 'input', text: line, prompt: promptAtSubmit }])
@@ -61,6 +64,7 @@ export default function TerminalApp() {
 
     if (result.clear) {
       setHistory([])
+      setShowBanner(false)
       setInput('')
       setHistoryIndex(-1)
       setDraft('')
@@ -101,7 +105,7 @@ export default function TerminalApp() {
 
     if (e.key === 'ArrowUp') {
       e.preventDefault()
-      const commands = history.filter((h) => h.type === 'input').map((h) => h.text)
+      const commands = commandHistory
       if (commands.length === 0) return
       if (historyIndex === -1) {
         // save draft
@@ -128,7 +132,7 @@ export default function TerminalApp() {
     if (e.key === 'ArrowDown') {
       e.preventDefault()
       if (historyIndex === -1) return
-      const commands = history.filter((h) => h.type === 'input').map((h) => h.text)
+      const commands = commandHistory
       if (historyIndex === commands.length - 1) {
         setHistoryIndex(-1)
         setInput(draft)
@@ -179,7 +183,7 @@ export default function TerminalApp() {
       aria-label="Terminal"
     >
       {/* Welcome banner when empty */}
-      {history.length === 0 && (
+      {showBanner && history.length === 0 && (
         <div style={{ color: '#8e8e93', marginBottom: 6, whiteSpace: 'pre-wrap' }}>
           {`Last login: ${new Date().toLocaleString()} on ttys000\nType 'help' for available commands.`}
         </div>
